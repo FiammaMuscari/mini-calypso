@@ -1,119 +1,308 @@
-# mini-calypso
+# mini-calypso · Book Pymes
 
-Simulación educativa, en Java puro, de **cómo funciona Calypso por dentro**: trades, workflow con reglas, eventos, engines de back office y scheduled tasks.
+Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una plataforma de Capital Markets al estilo **Calypso**. Cubre el ciclo de vida de una operación, desde que la carga la mesa hasta el asiento contable, aplicado a **soluciones típicas que un banco le ofrece a una pyme**.
 
-> No es Calypso. Calypso es software propietario de Nasdaq y su código y su documentación no son públicos. Acá los nombres de clases imitan los reales para que te resulten familiares cuando veas código de un proyecto de verdad.
+> Proyecto de estudio. **No es Calypso** ni está afiliado a Calypso o a Nasdaq: su código y su documentación son propietarios. Los nombres de las clases imitan a los reales para que resulten familiares al ver código de un proyecto de verdad. Banco, clientes, tasas y cotizaciones son **ficticios**.
+
+---
+
+## Índice
+
+1. [Cómo correrlo](#cómo-correrlo)
+2. [Qué hace, en una imagen](#qué-hace-en-una-imagen)
+3. [Soluciones para pymes](#soluciones-para-pymes)
+4. [Arquitectura y equivalencias con Calypso](#arquitectura-y-equivalencias-con-calypso)
+5. [Workflow y reglas](#workflow-y-reglas)
+6. [Productos y cuentas](#productos-y-cuentas)
+7. [Cierre del día (EOD)](#cierre-del-día-eod)
+8. [Tests](#tests)
+9. [Ejercicios para practicar](#ejercicios-para-practicar)
+10. [SQL equivalente](#sql-equivalente)
+11. [Cómo contarlo en una entrevista](#cómo-contarlo-en-una-entrevista)
+12. [Glosario](#glosario)
+
+---
 
 ## Cómo correrlo
 
-Necesitás un JDK 11 o superior (por ejemplo Temurin: `winget install EclipseAdoptium.Temurin.21.JDK`).
+Requiere un **JDK 11 o superior**. En Windows:
 
 ```powershell
-./run.ps1
+winget install EclipseAdoptium.Temurin.21.JDK
 ```
 
-O en bash:
+| Comando | Qué hace |
+|---|---|
+| `./run.ps1 --web` | **Dashboard interactivo** en http://localhost:8080 |
+| `./run.ps1` | Demo completa por consola (un mes de operaciones) |
+| `./run.ps1 --test` | 42 tests automáticos |
+| `./run.ps1 --snapshot snapshot/index.html` | Corre la demo y guarda el dashboard como HTML estático |
 
-```bash
-./run.sh
+En Linux o macOS se usa `./run.sh` con los mismos argumentos.
+
+Sin instalar nada: cada push corre los tests y la demo en **GitHub Actions**. En la pestaña *Actions*, el artefacto `dashboard-snapshot` trae el dashboard renderizado.
+
+### Recorrido sugerido por el dashboard
+
+1. **Ejecutar** "Cobertura de importación": el forward queda VERIFIED y aparecen 2 transfers y una confirmación.
+2. **Ejecutar** "Cobertura de exportación": queda PENDING porque supera el umbral. Tocá **Aprobar (supervisor)** y después **VERIFY**.
+3. **Ejecutar** "Primera compra de dólares": falla porque no hay SDI en USD. Tocá **Cargar SDI USD** y después **VERIFY**.
+4. **Ejecutar** "Préstamo" y luego "Segundo préstamo": el segundo choca contra el límite de crédito (mirá la barra).
+5. **Devaluación 10%**: mirá cómo cambia el NPV de los forwards.
+6. **EOD +1 día** varias veces: netting, liquidaciones, órdenes de pago (MT103) y asientos contables.
+
+---
+
+## Qué hace, en una imagen
+
+```
+ MESA (front office)            DATA SERVER                        ENGINES (back office)
+ ───────────────────            ───────────                        ─────────────────────
+ carga Trade ──NEW─────────────▶ Workflow NONE → PENDING
+                                 guarda + publica PSEventTrade
+
+ verifica ────VERIFY───────────▶ Workflow PENDING → VERIFIED
+                                 reglas: CheckSDI
+                                         CheckApproval     (four-eyes)
+                                         CheckCreditLimit  (límite pyme)
+                                         SetSegment        (keyword)
+                                 ¿alguna falla? → queda PENDING
+                                 todas OK → publica ───────────────▶ TransferEngine: cashflows → BOTransfers
+                                                                    MessageEngine:  CONFIRMATION al cliente
+
+ cliente firma ─CONFIRM────────▶ VERIFIED → CONFIRMED ─────────────▶ MessageEngine: confirmación → ACK
+
+ BATCH NOCTURNO (Scheduled Tasks)
+   MarkToMarket ─▶ Pricers + PricingEnv → NPV / devengado
+   Netting      ─▶ mismos cliente+moneda+fecha → 1 transfer neto
+   Settlement   ─▶ transfers con fecha valor ≤ hoy → SETTLED ─────▶ AccountingEngine: asiento Debe/Haber
+                                                                    MessageEngine:    MT103 / transferencia local
+   Maturity     ─▶ trades vencidos → MATURED (liberan límite)
 ```
 
-El repo también tiene un GitHub Action que lo compila y lo corre en cada push. En la pestaña **Actions** podés ver la salida sin instalar nada.
+---
 
-## El flujo que muestra `Main`
+## Soluciones para pymes
+
+Cada escenario es un botón del dashboard ([`SmeScenarios`](src/minicalypso/sme/SmeScenarios.java)). Algunos están pensados para **fallar** y mostrar cómo actúan los controles.
+
+| Cliente | Necesidad | Solución | Qué enseña |
+|---|---|---|---|
+| Importadora del Sur | Pagar USD 50.000 en 90 días sin riesgo de suba del dólar | **FX Forward** de compra a 90 días | Paridad de tasas: el forward es más caro que el spot |
+| Importadora del Sur | Pagar hoy una factura de USD 10.000 | **FX Spot** (T+2) | Al liquidar sale una orden de pago **MT103** por SWIFT |
+| Exportadora Patagonia | Asegurar el cambio de USD 80.000 que cobra en 60 días | **FX Forward** de venta | Supera USD 75.000 → requiere **aprobación de supervisor** |
+| Panadería La Espiga | Hacer rendir ARS 20M que le sobran | **Plazo fijo** 30 días, 32% TNA | No consume límite: el deudor es el banco |
+| Taller Metalúrgico | ARS 60M para una máquina, en 6 cuotas | **Préstamo** sistema alemán | 13 transfers; el netting une capital + interés de cada cuota |
+| Taller Metalúrgico | Otro préstamo de ARS 80M | Préstamo 12 cuotas | **Rechazado** por límite de crédito |
+| Café El Puerto | Primera compra de USD 5.000 | FX Spot | **Rechazado** por falta de SDI en USD hasta que back office la carga |
+| Exportadora Patagonia | Cobra USD 30.000 y paga USD 12.000 el mismo día | Dos FX Spot | **Netting**: un solo transfer de USD 18.000 |
+
+Además, [`data/trades.csv`](data/trades.csv) se importa con el `ImportTradesTask` (carga masiva). Tiene dos líneas con errores a propósito para mostrar que el proceso no se corta.
+
+---
+
+## Arquitectura y equivalencias con Calypso
 
 ```
-Front Office                 Data Server                  Engines (back office)
-─────────────                ───────────                  ─────────────────────
-carga Trade ──NEW──────────▶ workflow: NONE → PENDING
-                             guarda + publica PSEventTrade ─▶ (no hacen nada en PENDING)
-
-verifica ────VERIFY────────▶ workflow: PENDING → VERIFIED
-                             corre reglas:
-                               CheckSDI   (¿tiene SDI?)
-                               CheckLimit (¿supera límite?)
-                             si alguna falla → RECHAZADO
-                             si pasan → guarda + publica ─▶ TransferEngine → BOTransfer
-                                                           ─▶ MessageEngine  → BOMessage (confirmación)
-
-cancela ─────CANCEL────────▶ VERIFIED → CANCELED ─────────▶ TransferEngine cancela transfers
-
-batch EOD (ScheduledTask) ─▶ lee trades VERIFIED → reporte por contraparte y moneda
+src/minicalypso/
+├── core/         Trade, Status, AppLog
+├── product/      Product (abstracto), FXForward, TermDeposit, Loan, Cashflow
+├── refdata/      LegalEntity, SDI
+├── marketdata/   PricingEnv (spot + tasas → forward)
+├── pricer/       Pricer, PricerFXForward, PricerTermDeposit, PricerLoan, Pricers
+├── service/      DSConnection (el "Data Server")
+├── event/        PSEvent, PSEventTrade, PSEventTransfer, EventServer
+├── workflow/     WorkflowEngine, WorkflowRule, rule/*
+├── engine/       TransferEngine, MessageEngine, AccountingEngine
+├── bo/           BOTransfer, BOMessage, BOPosting
+├── scheduling/   ScheduledTask + MTM, Netting, Settlement, Maturity, Exposure, Import
+├── sme/          TradeFactory, SmeScenarios
+├── app/          Bootstrap (configuración), Operations, DemoScript
+├── web/          DashboardServer (HttpServer del JDK), DashboardPage
+├── Main.java     modos: consola / --web / --snapshot / --test
+└── SelfTest.java
 ```
-
-## Mapa: esta app y el Calypso real
 
 | En este repo | En Calypso real | Para qué sirve |
 |---|---|---|
-| `core.Trade` | `com.calypso.tk.core.Trade` | La operación: producto, contraparte, book, status, keywords |
-| `core.Status` | `Status` / `Action` | Estados y acciones del workflow |
-| `refdata.SDI` | `SettleDeliveryInstruction` | Cómo y dónde liquida cada contraparte |
-| `bo.BOTransfer` | `com.calypso.tk.bo.BOTransfer` | Movimiento de plata o títulos a liquidar |
-| `bo.BOMessage` | `com.calypso.tk.bo.BOMessage` | Confirmaciones, mensajes SWIFT |
-| `event.PSEventTrade` | `com.calypso.tk.event.PSEventTrade` | Evento publicado al guardar un trade |
-| `event.EventServer` | Event Server (proceso aparte) | Reparte eventos a los engines |
-| `service.DSConnection` | `com.calypso.tk.service.DSConnection` | Acceso al Data Server (`getRemoteTrade()`, `getRemoteBO()`…) |
-| `workflow.WorkflowRule` | `WfTradeRule` | **Reglas custom: lo que más se programa** |
-| `workflow.WorkflowEngine` | Workflow Configuration (pantalla) | Tabla status + acción → status nuevo |
-| `engine.*Engine` | TransferEngine, MessageEngine… | Procesos que reaccionan a eventos |
-| `scheduling.ScheduledTask` | `com.calypso.tk.util.ScheduledTask` | Batch: EOD, reportes, cargas de archivos |
+| `core.Trade` | `com.calypso.tk.core.Trade` | El "sobre" de la operación: contraparte, book, status, keywords |
+| `product.*` | `com.calypso.tk.product.*` | Lo específico de cada operación y sus cashflows |
+| `refdata.LegalEntity` | `LegalEntity` | Clientes, con segmento y límite |
+| `refdata.SDI` | `SettleDeliveryInstruction` | Cómo y dónde liquida cada cliente en cada moneda |
+| `marketdata.PricingEnv` | `PricingEnv` + `QuoteSet` + curvas | Datos de mercado para valuar |
+| `pricer.*` | `Pricer*` | Calculan los Pricer Measures (NPV, accrual…) |
+| `service.DSConnection` | `DSConnection` → `getRemoteTrade()`, `getRemoteBO()`… | Acceso a todo lo persistido |
+| `event.*` | `PSEvent*` + Event Server | Publish/subscribe entre procesos |
+| `workflow.WorkflowRule` | `WfTradeRule` | **Lo que más se programa en un proyecto Calypso** |
+| `engine.*` | TransferEngine, MessageEngine, AccountingEngine | Procesos que reaccionan a eventos |
+| `bo.*` | `BOTransfer`, `BOMessage`, `BOPosting` | Objetos de back office |
+| `scheduling.*` | `ScheduledTask` | Batch: EOD, reportes, cargas |
 
-## Ejercicios para practicar (típicos de entrevista)
+Decisiones de diseño:
+- **El producto no sabe valuarse.** Eso es del `Pricer`, igual que en Calypso. Así se puede cambiar el modelo de valuación sin tocar el producto.
+- **Todo pasa por el workflow.** Ningún código cambia un status a mano: se aplica una acción y las reglas deciden.
+- **Comunicación por eventos.** Los engines no se conocen entre sí. El `TransferEngine` no sabe que existe la contabilidad: publica y el `AccountingEngine` reacciona.
 
-1. **Regla nueva:** `CheckSettleDateTradeRule`, que rechace VERIFY si la fecha de liquidación es anterior a hoy.
-2. **Regla con update:** al verificar, poner la keyword `Desk` según el book (`TRADING_BA` → `BA`).
-3. **Workflow:** agregar el status `CONFIRMED` y la acción `CONFIRM` (de VERIFIED a CONFIRMED), y hacer que el MessageEngine reaccione recién ahí.
-4. **Engine nuevo:** `AccountingEngine`, que genere un asiento contable (`BOPosting`) con débito y crédito por cada transfer.
-5. **Scheduled task:** `ImportTradesTask`, que lea un CSV con trades y los guarde con acción NEW, informando cuáles fallaron.
-6. **Debugging:** ¿por qué el trade de `BANCO_ESTE` quedó en PENDING? ¿Qué harías en producción para destrabarlo?
-7. **SQL:** escribí las queries de abajo.
+---
 
-## SQL equivalente (para practicar)
+## Workflow y reglas
 
-Imaginá estas tablas, que son una versión simplificada de las reales (`trade`, `bo_transfer`):
+| Desde | Acción | Hasta | Reglas |
+|---|---|---|---|
+| NONE | NEW | PENDING | — |
+| PENDING | VERIFY | VERIFIED | CheckSDI, CheckApproval, CheckCreditLimit, SetSegment |
+| VERIFIED | CONFIRM | CONFIRMED | — |
+| PENDING / VERIFIED / CONFIRMED | CANCEL | CANCELED | — |
+| VERIFIED / CONFIRMED | MATURE | MATURED | — (lo aplica el `MaturityTask`) |
+
+Una regla tiene dos métodos:
+
+```java
+public interface WorkflowRule {
+    boolean check(Trade trade, List<String> errors); // valida; si devuelve false, la acción se rechaza
+    void update(Trade trade);                       // modifica; solo corre si TODOS los check pasaron
+}
+```
+
+Ejemplo real del repo, [`CheckCreditLimitTradeRule`](src/minicalypso/workflow/rule/CheckCreditLimitTradeRule.java):
+
+```java
+double current = ds.exposureUsd(trade.getCounterparty());
+double added = ds.getPricingEnv().toUsd(trade.getNotional(), trade.getCurrency());
+if (current + added > le.getCreditLimitUsd()) {
+    errors.add("CheckCreditLimit: exposicion ... supera el limite ...");
+    return false;
+}
+```
+
+---
+
+## Productos y cuentas
+
+**FX Forward** ([`FXForward`](src/minicalypso/product/FXForward.java), [`PricerFXForward`](src/minicalypso/pricer/PricerFXForward.java))
+- Forward de mercado: `F = spot × (1 + r_ARS × t) / (1 + r_USD × t)`. Con 32% en pesos contra 4,5% en dólares, el dólar a 90 días sale bastante más caro que hoy.
+- El banco cobra un margen del 0,3% sobre el mercado ([`TradeFactory`](src/minicalypso/sme/TradeFactory.java)).
+- NPV desde el banco: si vendió dólares a `K`, `NPV = (K − F) × monto`. Si el peso se devalúa, `F` sube, el banco pierde y el **importador ganó la cobertura**.
+
+**Plazo fijo** ([`TermDeposit`](src/minicalypso/product/TermDeposit.java))
+- `interés = capital × TNA × días / 365` (convención ACT/365).
+- Cashflows: el banco cobra el capital al inicio y paga capital + interés al vencimiento.
+
+**Préstamo** ([`Loan`](src/minicalypso/product/Loan.java))
+- **Sistema alemán:** capital en partes iguales; el interés se calcula sobre el saldo, así que las cuotas bajan.
+- Genera desembolso + (capital + interés) × N cuotas = `1 + 2N` cashflows.
+
+---
+
+## Cierre del día (EOD)
+
+`Operations.endOfDay(n)` corre, por cada día:
+
+1. **MarkToMarketTask**: valúa los trades vivos y guarda NPV y devengado.
+2. **NettingTask**: agrupa transfers pendientes por cliente, moneda y fecha.
+3. **SettlementTask**: liquida lo que vence hoy. Eso dispara asientos y órdenes de pago.
+4. **MaturityTask**: vence los trades terminados, que liberan límite.
+5. Avanza la fecha valor.
+
+El orden importa. Si la liquidación corriera antes que el netting, se pagarían los brutos.
+
+---
+
+## Tests
+
+[`SelfTest`](src/minicalypso/SelfTest.java) tiene 42 verificaciones sin librerías externas: paridad de tasas, cuotas del préstamo, rechazos por SDI, aprobación y límite, netting (neto USD 18.000), liquidación con MT103 y asientos, efecto de una devaluación en el NPV, cancelación, vencimiento del plazo fijo e importación de CSV con errores.
+
+```powershell
+./run.ps1 --test
+```
+
+---
+
+## Ejercicios para practicar
+
+Son típicos de entrevista o de los primeros días en un proyecto Calypso:
+
+1. **Regla nueva:** `CheckSettleDateTradeRule`, que rechace VERIFY si la fecha de liquidación cae sábado o domingo.
+2. **Regla con update:** al verificar, poner la keyword `RiskBucket` = `ALTO` si el uso del límite supera el 80%.
+3. **Workflow:** agregar la acción `AMEND` (PENDING → PENDING) que permita cambiar el monto, y que solo la puedan aplicar trades sin transfers.
+4. **Engine:** `LimitAlertEngine`, que escuche trades y loguee una alerta cuando un cliente pase el 90% de su límite.
+5. **Pricer:** descontar el NPV del forward con la tasa en pesos (`NPV / (1 + r × t)`).
+6. **Producto nuevo:** `Cheque descontado` (el banco adelanta el valor de un cheque a 60 días cobrando una tasa).
+7. **Scheduled task:** `ClientStatementTask`, que genere un extracto por cliente con sus transfers liquidados del mes.
+8. **Debugging:** un transfer quedó PENDING con fecha valor de ayer. ¿Qué mirarías? (log del EOD, status del trade, netting, SDI…)
+
+---
+
+## SQL equivalente
+
+Tablas simplificadas, parecidas a las reales (`trade`, `bo_transfer`):
 
 ```sql
 CREATE TABLE trade (
-  trade_id      INT PRIMARY KEY,
-  product       VARCHAR(20),
-  counterparty  VARCHAR(50),
-  book          VARCHAR(30),
-  currency      CHAR(3),
-  quantity      DECIMAL(18,2),
-  price         DECIMAL(18,6),
-  settle_date   DATE,
-  status        VARCHAR(20)
+  trade_id INT PRIMARY KEY, product_type VARCHAR(20), counterparty VARCHAR(50),
+  book VARCHAR(30), currency CHAR(3), notional DECIMAL(18,2),
+  trade_date DATE, maturity_date DATE, status VARCHAR(20)
 );
-
 CREATE TABLE bo_transfer (
-  transfer_id  INT PRIMARY KEY,
-  trade_id     INT REFERENCES trade(trade_id),
-  currency     CHAR(3),
-  amount       DECIMAL(18,2),
-  value_date   DATE,
-  status       VARCHAR(20)
+  transfer_id INT PRIMARY KEY, trade_id INT, counterparty VARCHAR(50),
+  direction VARCHAR(10), transfer_type VARCHAR(20), currency CHAR(3),
+  amount DECIMAL(18,2), value_date DATE, status VARCHAR(20), netted_into INT
 );
 ```
 
 ```sql
--- 1) Lo que hace EODPositionReportTask
-SELECT counterparty, currency, SUM(quantity * price) AS total
+-- 1) Exposición por cliente (lo que hace ExposureReportTask, en moneda original)
+SELECT counterparty, currency, SUM(notional) AS exposicion
 FROM trade
-WHERE status = 'VERIFIED' AND book = 'TRADING_BA'
-GROUP BY counterparty, currency
-ORDER BY counterparty, currency;
+WHERE status IN ('VERIFIED','CONFIRMED') AND product_type <> 'TermDeposit'
+GROUP BY counterparty, currency;
 
--- 2) Trades verificados SIN transfer (algo falló en el TransferEngine)
+-- 2) Trades verificados SIN transfers (algo falló en el TransferEngine)
 SELECT t.trade_id, t.counterparty
 FROM trade t
 LEFT JOIN bo_transfer x ON x.trade_id = t.trade_id
-WHERE t.status = 'VERIFIED' AND x.transfer_id IS NULL;
+WHERE t.status IN ('VERIFIED','CONFIRMED') AND x.transfer_id IS NULL;
 
--- 3) Contrapartes con más de 1.000.000 pendiente de liquidar
-SELECT t.counterparty, SUM(x.amount) AS pendiente
-FROM trade t
-JOIN bo_transfer x ON x.trade_id = t.trade_id
-WHERE x.status = 'PENDING'
-GROUP BY t.counterparty
-HAVING SUM(x.amount) > 1000000;
+-- 3) Transfers vencidos que no se liquidaron (para el debugging del ejercicio 8)
+SELECT * FROM bo_transfer
+WHERE status = 'PENDING' AND value_date < CURRENT_DATE;
+
+-- 4) Neto por cliente, moneda y fecha (lo que calcula NettingTask)
+SELECT counterparty, currency, value_date,
+       SUM(CASE WHEN direction = 'RECEIVE' THEN amount ELSE -amount END) AS neto,
+       COUNT(*) AS cantidad
+FROM bo_transfer
+WHERE status = 'PENDING'
+GROUP BY counterparty, currency, value_date
+HAVING COUNT(*) > 1;
 ```
+
+---
+
+## Cómo contarlo en una entrevista
+
+> "Para entender la arquitectura de Calypso armé una simulación en Java: trades con productos y cashflows, un workflow configurable con reglas `check` y `update`, comunicación por eventos entre engines de transfers, mensajes y contabilidad, y scheduled tasks para el cierre diario con valuación, netting y liquidación. Lo apliqué a casos de pymes: coberturas de importación y exportación, plazos fijos y préstamos con límite de crédito. Tiene 42 tests y un dashboard web."
+
+Puntos para destacar:
+- Entendés **por qué** se separan producto, pricer y workflow, no solo cómo.
+- Sabés dónde se programa en un proyecto real: **reglas de workflow, scheduled tasks, engines y reportes**.
+- Conocés la parte de negocio: por qué un importador compra un forward, qué es una SDI, para qué sirve el netting.
+
+---
+
+## Glosario
+
+| Término | Significado |
+|---|---|
+| **Book** | Cartera donde se registran las operaciones (por mesa o segmento) |
+| **Cashflow** | Flujo de fondos futuro de un producto |
+| **EOD** | End of Day: el batch de cierre diario |
+| **Four-eyes** | Control por el que una operación grande necesita una segunda persona que la apruebe |
+| **Forward** | Compraventa a un precio fijado hoy para una fecha futura |
+| **MT103** | Mensaje SWIFT de transferencia de un cliente |
+| **Netting** | Compensar pagos y cobros para mover solo la diferencia |
+| **NPV / MTM** | Valor presente de la operación a precios de mercado de hoy |
+| **NOSTRO** | Cuenta del banco en un corresponsal, donde realmente entra y sale la plata |
+| **SDI** | Settlement Delivery Instruction: cuenta y método de liquidación de un cliente |
+| **Spot / T+2** | Operación de contado que liquida en 2 días hábiles |
+| **TNA** | Tasa nominal anual |
