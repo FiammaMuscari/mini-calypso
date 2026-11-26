@@ -1,108 +1,72 @@
 package minicalypso;
 
-import minicalypso.core.Status;
+import minicalypso.app.DemoScript;
+import minicalypso.bo.BOTransfer;
+import minicalypso.core.AppLog;
 import minicalypso.core.Trade;
-import minicalypso.engine.MessageEngine;
-import minicalypso.engine.TransferEngine;
-import minicalypso.refdata.SDI;
-import minicalypso.scheduling.EODPositionReportTask;
+import minicalypso.refdata.LegalEntity;
 import minicalypso.service.DSConnection;
-import minicalypso.workflow.WorkflowEngine;
-import minicalypso.workflow.rule.CheckLimitTradeRule;
-import minicalypso.workflow.rule.CheckSDITradeRule;
+import minicalypso.web.DashboardPage;
+import minicalypso.web.DashboardServer;
 
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 /**
- * Recorrido completo del ciclo de vida de un trade, al estilo Calypso:
- *
- *   1. Configuracion: datos de referencia (SDIs) y workflow con reglas
- *   2. Arrancan los engines (se suscriben a eventos)
- *   3. Front office carga trades (accion NEW)
- *   4. Middle/back office los verifica (accion VERIFY) -> corren las reglas
- *   5. Los engines reaccionan: transfers y confirmaciones
- *   6. Cancelacion de un trade
- *   7. Batch de fin de dia (Scheduled Task)
+ * Modos de ejecucion:
+ *   (sin argumentos)          demo completa por consola
+ *   --web [puerto]            dashboard interactivo en http://localhost:8080
+ *   --snapshot [archivo.html] corre la demo y guarda el dashboard como HTML estatico
+ *   --test                    tests automaticos
  */
 public class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        String mode = args.length > 0 ? args[0] : "";
+        switch (mode) {
+            case "--web":
+                DashboardServer.start(args.length > 1 ? Integer.parseInt(args[1]) : 8080);
+                break;
+            case "--snapshot":
+                AppLog.setEcho(false);
+                DemoScript.runFull();
+                Path out = Paths.get(args.length > 1 ? args[1] : "snapshot/index.html");
+                if (out.toAbsolutePath().getParent() != null) {
+                    Files.createDirectories(out.toAbsolutePath().getParent());
+                }
+                Files.write(out, DashboardPage.render(true, "").getBytes(StandardCharsets.UTF_8));
+                System.out.println("Snapshot escrito en " + out.toAbsolutePath());
+                break;
+            case "--test":
+                SelfTest.main(new String[0]);
+                break;
+            default:
+                DemoScript.runFull();
+                printSummary();
+        }
+    }
+
+    private static void printSummary() {
         DSConnection ds = DSConnection.getDefault();
-        LocalDate today = LocalDate.of(2026, 11, 26);
-        LocalDate t2 = today.plusDays(2);
-
-        title("1. Configuracion: SDIs y workflow");
-        ds.saveSDI(new SDI("BANCO_NORTE", "USD", "SWIFT", "US-ACC-001"));
-        ds.saveSDI(new SDI("BANCO_NORTE", "EUR", "SWIFT", "EU-ACC-001"));
-        ds.saveSDI(new SDI("FONDO_SUR", "USD", "SWIFT", "US-ACC-777"));
-        // BANCO_ESTE no tiene SDI a proposito
-
-        WorkflowEngine wf = ds.getWorkflow();
-        wf.addTransition(Status.NONE, Status.NEW, Status.PENDING);
-        wf.addTransition(Status.PENDING, Status.VERIFY, Status.VERIFIED,
-                new CheckSDITradeRule(), new CheckLimitTradeRule(5_000_000));
-        wf.addTransition(Status.VERIFIED, Status.CANCEL, Status.CANCELED);
-        wf.addTransition(Status.PENDING, Status.CANCEL, Status.CANCELED);
-        System.out.println("  NONE     --NEW-->    PENDING");
-        System.out.println("  PENDING  --VERIFY--> VERIFIED   (reglas: CheckSDI, CheckLimit)");
-        System.out.println("  VERIFIED --CANCEL--> CANCELED");
-        System.out.println("  PENDING  --CANCEL--> CANCELED");
-
-        title("2. Arrancan los engines");
-        new TransferEngine().start();
-        new MessageEngine().start();
-
-        title("3. Front office carga trades (NEW)");
-        Trade bond = new Trade("Bond", "BANCO_NORTE", "TRADING_BA", "USD", 1_000_000, 98.5 / 100, t2);
-        Trade fx = new Trade("FX", "FONDO_SUR", "TRADING_BA", "USD", 2_000_000, 1.0, t2);
-        Trade noSdi = new Trade("Bond", "BANCO_ESTE", "TRADING_BA", "USD", 500_000, 1.01, t2);
-        Trade big = new Trade("Bond", "BANCO_NORTE", "TRADING_BA", "EUR", 8_000_000, 1.0, t2);
-        for (Trade t : new Trade[]{bond, fx, noSdi, big}) {
-            save(t, Status.NEW);
-        }
-
-        title("4 y 5. Verificacion (VERIFY): corren las reglas y reaccionan los engines");
-        save(bond, Status.VERIFY);
-        save(fx, Status.VERIFY);
-        save(noSdi, Status.VERIFY);   // falla: sin SDI
-        save(big, Status.VERIFY);     // falla: supera el limite sin Approver
-
         System.out.println();
-        System.out.println("  -> Un supervisor aprueba el trade grande y se reintenta:");
-        big.addKeyword("Approver", "jefa.de.mesa");
-        save(big, Status.VERIFY);
-
-        title("6. Cancelacion");
-        save(fx, Status.CANCEL);
-        save(fx, Status.VERIFY);      // falla: no hay transicion CANCELED --VERIFY-->
-
-        title("7. Scheduled Task de fin de dia");
-        EODPositionReportTask eod = new EODPositionReportTask();
-        eod.setAttribute("BOOK", "TRADING_BA");
-        eod.process(today);
-
-        title("Estado final");
-        System.out.println("  Trades:");
-        ds.getTrades().forEach(t -> System.out.println("    " + t));
-        System.out.println("  Transfers:");
-        ds.getAllTransfers().forEach(t -> System.out.println("    " + t));
-        System.out.println("  Messages:");
-        ds.getAllMessages().forEach(m -> System.out.println("    " + m));
-    }
-
-    private static void save(Trade trade, String action) {
-        List<String> errors = new ArrayList<>();
-        boolean ok = DSConnection.getDefault().saveTrade(trade, action, errors);
-        if (!ok) {
-            System.out.printf("  [RECHAZADO] Trade %d accion %s:%n", trade.getId(), action);
-            errors.forEach(e -> System.out.println("      - " + e));
+        System.out.println("=== Resumen al " + ds.getValDate() + " ===");
+        System.out.println("Trades:");
+        for (Trade t : ds.getTrades()) {
+            System.out.println("  " + t);
         }
-    }
-
-    private static void title(String text) {
+        long settled = ds.getAllTransfers().stream().filter(t -> BOTransfer.SETTLED.equals(t.getStatus())).count();
+        long pending = ds.getAllTransfers().stream().filter(t -> BOTransfer.PENDING.equals(t.getStatus())).count();
+        System.out.printf("Transfers: %d liquidados, %d pendientes, %d en total%n",
+                settled, pending, ds.getAllTransfers().size());
+        System.out.printf("Mensajes: %d   Asientos: %d   Eventos publicados: %d%n",
+                ds.getAllMessages().size(), ds.getPostings().size(), ds.getEventServer().getPublishedCount());
+        System.out.println("Limites (USD):");
+        for (LegalEntity le : ds.getLegalEntities()) {
+            System.out.printf("  %-22s %,10.0f de %,10.0f%n", le.getCode(), ds.exposureUsd(le.getCode()), le.getCreditLimitUsd());
+        }
         System.out.println();
-        System.out.println("=== " + text + " ===");
+        System.out.println("Para el dashboard interactivo: ./run.ps1 --web  (o ./run.sh --web) y abri http://localhost:8080");
     }
 }

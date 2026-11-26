@@ -7,8 +7,9 @@ import minicalypso.workflow.WorkflowRule;
 import java.util.List;
 
 /**
- * Regla custom tipica: "no dejar verificar un trade si la contraparte
- * no tiene SDI para esa moneda". Es un ejercicio clasico de entrevista.
+ * "No dejar verificar un trade si la contraparte no tiene SDI en TODAS las
+ * monedas que mueve el producto". Un forward USD/ARS necesita SDI en USD y en ARS.
+ * Es un ejercicio clasico de entrevista.
  */
 public class CheckSDITradeRule implements WorkflowRule {
 
@@ -17,18 +18,18 @@ public class CheckSDITradeRule implements WorkflowRule {
 
     @Override
     public boolean check(Trade trade, List<String> errors) {
-        boolean hasSdi = DSConnection.getDefault()
-                .findSDI(trade.getCounterparty(), trade.getCurrency())
-                .isPresent();
-        if (!hasSdi) {
-            errors.add("CheckSDI: la contraparte " + trade.getCounterparty()
-                    + " no tiene SDI en " + trade.getCurrency());
+        boolean ok = true;
+        for (String ccy : trade.getProduct().getCurrencies()) {
+            if (!DSConnection.getDefault().findSDI(trade.getCounterparty(), ccy).isPresent()) {
+                errors.add("CheckSDI: " + trade.getCounterparty() + " no tiene SDI en " + ccy);
+                ok = false;
+            }
         }
-        return hasSdi;
+        return ok;
     }
 
     @Override
     public void update(Trade trade) {
-        // Esta regla solo valida, no modifica nada.
+        // Solo valida.
     }
 }

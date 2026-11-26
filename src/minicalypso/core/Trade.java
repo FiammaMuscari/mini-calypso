@@ -1,62 +1,61 @@
 package minicalypso.core;
 
+import minicalypso.product.Product;
+
 import java.time.LocalDate;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * Una operacion (trade). En Calypso real: com.calypso.tk.core.Trade
  *
- * Todo en Calypso gira alrededor del Trade: tiene un producto, una contraparte,
- * un book (cartera), un status dentro de un workflow y "keywords" (campos libres
- * clave/valor que los bancos usan muchisimo para guardar datos custom).
+ * El Trade es el "sobre" comun a todas las operaciones: contraparte, book,
+ * fecha, status y keywords. Lo especifico de cada operacion (un forward,
+ * un plazo fijo, un prestamo) vive en el Product, igual que en Calypso
+ * (trade.getProduct() devuelve un FXForward, un Loan, etc.).
+ *
+ * Las keywords son campos libres clave/valor: los bancos las usan muchisimo
+ * para guardar datos custom sin tocar el modelo.
  */
 public class Trade {
     private long id;
-    private String product;        // ej: "Bond", "FX", "Swap"  (en Calypso es un objeto Product)
-    private String counterparty;   // contraparte (en Calypso: LegalEntity)
-    private String book;           // cartera donde se registra
-    private String currency;
-    private double quantity;       // nominal / cantidad
-    private double price;
-    private LocalDate settleDate;  // fecha de liquidacion
+    private final Product product;
+    private final String counterparty;   // en Calypso: LegalEntity
+    private final String book;           // cartera donde se registra
+    private final LocalDate tradeDate;
     private String status = Status.NONE;
-    private final Map<String, String> keywords = new HashMap<>();
+    private final Map<String, String> keywords = new LinkedHashMap<>();
 
-    public Trade(String product, String counterparty, String book, String currency,
-                 double quantity, double price, LocalDate settleDate) {
+    public Trade(Product product, String counterparty, String book, LocalDate tradeDate) {
         this.product = product;
         this.counterparty = counterparty;
         this.book = book;
-        this.currency = currency;
-        this.quantity = quantity;
-        this.price = price;
-        this.settleDate = settleDate;
-    }
-
-    /** Monto a liquidar = cantidad x precio. */
-    public double getSettlementAmount() {
-        return quantity * price;
+        this.tradeDate = tradeDate;
     }
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
-    public String getProduct() { return product; }
+    public Product getProduct() { return product; }
     public String getCounterparty() { return counterparty; }
     public String getBook() { return book; }
-    public String getCurrency() { return currency; }
-    public double getQuantity() { return quantity; }
-    public double getPrice() { return price; }
-    public LocalDate getSettleDate() { return settleDate; }
+    public LocalDate getTradeDate() { return tradeDate; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
+    /** Moneda principal del producto. */
+    public String getCurrency() { return product.getCurrency(); }
+
+    /** Nominal en la moneda principal. */
+    public double getNotional() { return product.getNotional(); }
+
     public String getKeyword(String name) { return keywords.get(name); }
     public void addKeyword(String name, String value) { keywords.put(name, value); }
+    public Map<String, String> getKeywords() { return Collections.unmodifiableMap(keywords); }
 
     @Override
     public String toString() {
-        return String.format("Trade#%d [%s %s %,.0f @ %.2f cpty=%s book=%s status=%s kw=%s]",
-                id, product, currency, quantity, price, counterparty, book, status, keywords);
+        return String.format("Trade#%d [%s cpty=%s status=%s] %s",
+                id, product.getType(), counterparty, status, product.describe());
     }
 }

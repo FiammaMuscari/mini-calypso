@@ -12,5 +12,14 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "11"
-      - run: bash run.sh
+          java-version: "17"
+      - name: Tests
+        run: bash run.sh --test
+      - name: Demo por consola
+        run: bash run.sh
+      - name: Snapshot del dashboard
+        run: bash run.sh --snapshot snapshot/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-snapshot
+          path: snapshot/

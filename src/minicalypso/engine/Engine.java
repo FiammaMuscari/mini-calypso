@@ -1,14 +1,15 @@
 package minicalypso.engine;
 
-import minicalypso.event.PSEventTrade;
+import minicalypso.core.AppLog;
+import minicalypso.event.PSEvent;
 import minicalypso.service.DSConnection;
 
 /**
  * Base de los engines. En Calypso real: com.calypso.engine.Engine
  *
- * Un engine es un proceso que corre aparte, se suscribe a ciertos eventos
- * y reacciona. Ejemplos reales: TransferEngine, MessageEngine, SenderEngine,
- * AccountingEngine, LiquidationEngine, CreEngine.
+ * Un engine es un proceso que corre aparte, se suscribe a ciertos tipos de
+ * evento y reacciona. Ejemplos reales: TransferEngine, MessageEngine,
+ * SenderEngine, AccountingEngine, LiquidationEngine, CreEngine.
  */
 public abstract class Engine {
     private final String name;
@@ -18,13 +19,15 @@ public abstract class Engine {
     }
 
     public void start() {
-        DSConnection.getDefault().getEventServer().subscribe(this::process);
-        System.out.println("  [" + name + "] iniciado y suscripto a eventos de trade");
+        DSConnection.getDefault().getEventServer().subscribe(this::onEvent);
+        log("iniciado");
     }
+
+    public String getName() { return name; }
 
     protected void log(String msg) {
-        System.out.println("  [" + name + "] " + msg);
+        AppLog.log(name, msg);
     }
 
-    protected abstract void process(PSEventTrade event);
+    protected abstract void onEvent(PSEvent event);
 }
