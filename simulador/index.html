@@ -287,14 +287,14 @@ textarea{font:500 .95rem var(--f-body);color:var(--ink);background:var(--surface
   <nav class="tabs" aria-label="Pantallas"><div class="wrap" id="tabs"></div></nav>
 </header>
 <main><div class="wrap" id="view"></div></main>
-<footer><div class="wrap"><span>Banco, clientes, tasas y montos ficticios. Lógica equivalente al proyecto Java <span class="mono">mini-calypso</span>.</span><span class="row"><button class="btn sm ghost" data-act="reset-sample" type="button">Volver a los datos de ejemplo</button><button class="btn sm ghost" data-act="reset-empty" type="button">Empezar de cero</button></span></div></footer>
+<footer><div class="wrap"><span>Cotizaciones de referencia al 27 nov 2026: dólar mayorista ≈ $ 1.605, BADLAR 23%, TAMAR ≈ 24%, SOFR ≈ 3,9%. Banco, clientes y montos ficticios. Lógica equivalente al proyecto Java <span class="mono">mini-calypso</span>.</span><span class="row"><button class="btn sm ghost" data-act="reset-sample" type="button">Volver a los datos de ejemplo</button><button class="btn sm ghost" data-act="reset-empty" type="button">Empezar de cero</button></span></div></footer>
 <aside id="tour" hidden aria-live="polite"></aside>
 <div id="toast" hidden role="status"></div>
 
 <script>
 'use strict';
 /* ====================== Constantes y datos de referencia ====================== */
-const START='2026-11-26', THRESHOLD=75000, SPREAD=0.003, BOOK='PYMES_BA';
+const START='2026-11-27', THRESHOLD=75000, SPREAD=0.003, BOOK='PYMES_BA';
 const LES=[
  {code:'IMPORTADORA_DEL_SUR',name:'Importadora del Sur SRL',ini:'IS',limit:200000,rubro:'Importa repuestos de autos de Brasil y EE.UU. Le paga a sus proveedores en dólares.'},
  {code:'EXPORTADORA_PATAGONIA',name:'Exportadora Patagonia SA',ini:'EP',limit:300000,rubro:'Exporta frutas finas. Cobra en dólares y paga sueldos en pesos.'},
@@ -374,17 +374,17 @@ const SCEN=[
   lesson:'En el cierre, el netting junta los pagos del mismo cliente, moneda y fecha: en vez de cuatro transferencias se mueven dos netas.',
   build:()=>[fxProduct(false,30000,2),fxProduct(true,12000,2)]},
  {id:'plazo-fijo',cta:'Constituir plazo fijo ARS 20 M',le:'PANADERIA_LA_ESPIGA',mod:'td',title:'Colocar el excedente de caja',
-  need:'Le sobran ARS 20.000.000 este mes y quiere que le rindan.',sol:'Plazo fijo a 30 días al 30% anual.',
-  lesson:'No usa límite de crédito porque el que debe es el banco. El banco paga 30% y presta a 32%: esa diferencia es su ganancia.',
-  build:()=>[tdProduct(20000000,0.30,30)]},
+  need:'Le sobran ARS 20.000.000 este mes y quiere que le rindan.',sol:'Plazo fijo a 30 días al 22% anual.',
+  lesson:'No usa límite de crédito porque el que debe es el banco. El banco paga 22% y presta a 24% o más: esa diferencia es su ganancia.',
+  build:()=>[tdProduct(20000000,0.22,30)]},
  {id:'prestamo',cta:'Otorgar préstamo ARS 60 M',le:'TALLER_METALURGICO',mod:'loan',title:'Préstamo para una máquina',
-  need:'Necesita ARS 60.000.000 y quiere pagarlo en 6 cuotas.',sol:'Préstamo a 6 cuotas mensuales al 45% anual, sistema alemán.',
+  need:'Necesita ARS 60.000.000 y quiere pagarlo en 6 cuotas.',sol:'Préstamo a 6 cuotas mensuales al 32% anual, sistema alemán.',
   lesson:'Genera 13 transferencias: el desembolso y capital más interés de cada cuota. El netting junta capital e interés de cada mes en un solo cobro.',
-  build:()=>[loanProduct(60000000,0.45,6)]},
- {id:'prestamo-excede',cta:'Pedir préstamo ARS 80 M',le:'TALLER_METALURGICO',mod:'loan',title:'Segundo préstamo',
-  need:'Pide otro préstamo de ARS 80.000.000 a 12 cuotas.',sol:'Préstamo a 12 cuotas al 45% anual.',
+  build:()=>[loanProduct(60000000,0.32,6)]},
+ {id:'prestamo-excede',cta:'Pedir préstamo ARS 130 M',le:'TALLER_METALURGICO',mod:'loan',title:'Segundo préstamo',
+  need:'Pide otro préstamo de ARS 130.000.000 a 12 cuotas.',sol:'Préstamo a 12 cuotas al 32% anual.',
   lesson:'Choca con dos reglas: supera el tope de aprobación y no le alcanza el límite de crédito. Riesgo puede ampliar el límite o el comercial ofrecer un monto menor.',
-  build:()=>[loanProduct(80000000,0.45,12)]},
+  build:()=>[loanProduct(130000000,0.32,12)]},
  {id:'sin-sdi',cta:'Intentar comprar USD 5.000',le:'CAFE_EL_PUERTO',mod:'spot',title:'Primera compra de dólares',
   need:'Quiere comprar USD 5.000 para importar una máquina de café.',sol:'Compra de USD 5.000 a T+2.',
   lesson:'El banco no tiene registrada ninguna cuenta en dólares del café (SDI), así que no sabría a dónde mandar la plata. Back office la carga y se vuelve a verificar.',
@@ -410,9 +410,9 @@ const $=id=>document.getElementById(id);
 
 /* ====================== Estado ====================== */
 let st, ui={tab:'inicio',sel:null,stage:0,scen:null,tour:null,tourDone:{},tourIds:{},cat:'Todos',sys:null,act:null,aiDraft:'',
- form:{le:'IMPORTADORA_DEL_SUR',mod:'forward',buy:true,usd:50000,days:90,ars:20000000,tdDays:30,tdRate:30,loanAmt:30000000,cuotas:6,loanRate:45}};
+ form:{le:'IMPORTADORA_DEL_SUR',mod:'forward',buy:true,usd:50000,days:90,ars:20000000,tdDays:30,tdRate:22,loanAmt:30000000,cuotas:6,loanRate:32}};
 function fresh(){
- st={date:START,spot:1050,baseSpot:1050,rates:{USD:0.045,ARS:0.32},les:LES.map(l=>({...l})),sdis:new Set(),
+ st={date:START,spot:1605,baseSpot:1605,rates:{USD:0.039,ARS:0.24},les:LES.map(l=>({...l})),sdis:new Set(),
   trades:[],transfers:[],messages:[],postings:[],log:[],seq:{t:100,x:5000,m:9000,p:0},lastEod:null};
  st.les.forEach(l=>st.sdis.add(l.code+'|ARS'));
  st.sdis.add('IMPORTADORA_DEL_SUR|USD');st.sdis.add('EXPORTADORA_PATAGONIA|USD');
@@ -663,15 +663,15 @@ const TERMS=[
 /* ====================== Actos económicos ====================== */
 const fwdBase=(spot,days)=>{const t=days/365;return spot*(1+st.rates.ARS*t)/(1+st.rates.USD*t);};
 function actos(){const s=st.baseSpot,sp=fwdBase(s,2)*(1+SPREAD),fp=fwdBase(s,90)*(1+SPREAD),fpShock=fwdBase(s*1.1,90);
- const mtm=-(50000*fpShock-50000*fp)/(1+st.rates.ARS*90/365);const tdI=20000000*0.30*30/365,ln1=60000000*0.45*30/365;
+ const mtm=-(50000*fpShock-50000*fp)/(1+st.rates.ARS*90/365);const tdI=20000000*0.22*30/365,ln1=60000000*0.32*30/365;
  return [
- {id:'pf-alta',g:'Captación',acto:'Constitución de un plazo fijo',ej:'La Panadería deposita ARS 20.000.000 a 30 días al 30% anual.',
+ {id:'pf-alta',g:'Captación',acto:'Constitución de un plazo fijo',ej:'La Panadería deposita ARS 20.000.000 a 30 días al 22% anual.',
   as:[['Banco ARS','activo: entra la plata'],['Depósitos a plazo','pasivo: el banco se la debe al cliente'],'ARS 20.000.000'],
   sis:'Trade TermDeposit → BOTransfer RECEIVE → BOPosting cuando se liquida.',
   c:'Para el banco un depósito es un pasivo: es plata del cliente que tiene que devolver.',
   p:'El asiento sale cuando la transferencia se liquida, no cuando se carga el trade. Si el trade se cancela antes, no hay nada que revertir.',
   q:'¿Por qué un plazo fijo no consume límite de crédito?',scen:'plazo-fijo'},
- {id:'pf-dev',g:'Captación',acto:'Devengamiento diario de intereses',ej:`ARS 20.000.000 × 30% ÷ 365 = ARS ${n0(tdI/30)} por día.`,
+ {id:'pf-dev',g:'Captación',acto:'Devengamiento diario de intereses',ej:`ARS 20.000.000 × 22% ÷ 365 = ARS ${n0(tdI/30)} por día.`,
   as:[['Intereses pagados','resultado: es un gasto'],['Intereses a pagar','pasivo: todavía no se pagaron'],`ARS ${n0(tdI/30)} por día`],
   sis:'Accounting Engine con un evento de devengamiento en cada cierre diario.',
   c:'Principio de devengado: el gasto se reconoce día a día aunque se pague al final.',
@@ -683,13 +683,13 @@ function actos(){const s=st.baseSpot,sp=fwdBase(s,2)*(1+SPREAD),fp=fwdBase(s,90)
   c:'Se cancela la deuda con el cliente y el interés que ya estaba devengado.',
   p:'Si vence un feriado, la fecha valor se corre: cada moneda tiene su calendario de feriados.',
   q:'¿Qué pasa con un plazo fijo que vence un domingo?',tab:'cierre'},
- {id:'pr-alta',g:'Préstamos',acto:'Desembolso de un préstamo',ej:'El Taller recibe ARS 60.000.000 a 6 cuotas al 45% anual.',
+ {id:'pr-alta',g:'Préstamos',acto:'Desembolso de un préstamo',ej:'El Taller recibe ARS 60.000.000 a 6 cuotas al 32% anual.',
   as:[['Préstamos a pymes','activo: derecho a cobrar'],['Banco ARS','sale la plata'],'ARS 60.000.000'],
   sis:'Trade Loan; CheckCreditLimit antes de VERIFIED; BOTransfer PAY con el desembolso.',
   c:'El préstamo es un activo: el banco tiene derecho a cobrarlo.',
   p:'La regla de límite suma lo que el cliente ya usa en otras operaciones vivas, no solo la nueva.',
   q:'¿Qué controles corren antes de desembolsar un préstamo?',scen:'prestamo'},
- {id:'pr-cuota',g:'Préstamos',acto:'Cobro de una cuota (sistema alemán)',ej:`Primera cuota: capital ARS 10.000.000 + interés ARS ${n0(ln1)} (60 M × 45% × 30 ÷ 365).`,
+ {id:'pr-cuota',g:'Préstamos',acto:'Cobro de una cuota (sistema alemán)',ej:`Primera cuota: capital ARS 10.000.000 + interés ARS ${n0(ln1)} (60 M × 32% × 30 ÷ 365).`,
   as:[['Banco ARS','entra la plata'],['Préstamos a pymes + Intereses ganados','baja el activo y se registra la ganancia'],`ARS ${n0(10000000+ln1)}`],
   sis:'Dos BOTransfer RECEIVE (capital e interés) que el netting junta en un cobro; dos BOPosting.',
   c:'El capital reduce el activo; el interés es ganancia del período.',
@@ -731,8 +731,8 @@ function actos(){const s=st.baseSpot,sp=fwdBase(s,2)*(1+SPREAD),fp=fwdBase(s,90)
   c:'Netear pagos no es compensar en contabilidad: el detalle por operación se conserva.',
   p:'La clave de agrupación, y que si se cancela una operación después se desarme el neto.',
   q:'¿Qué baja el netting: el riesgo, el costo o las dos cosas?',scen:'netting'},
- {id:'reval',g:'Cierre',acto:'Revaluación de la posición en dólares',ej:'El banco tiene USD 100.000 y el dólar pasa de $ 1.050 a $ 1.155.',
-  as:[['Posición de cambio USD','vale más en pesos'],['Diferencia de cambio','resultado: ganancia'],'ARS 10.500.000'],
+ {id:'reval',g:'Cierre',acto:'Revaluación de la posición en dólares',ej:`El banco tiene USD 100.000 y el dólar pasa de $ ${n0(st.baseSpot)} a $ ${n0(Math.round(st.baseSpot*1.1))}.`,
+  as:[['Posición de cambio USD','vale más en pesos'],['Diferencia de cambio','resultado: ganancia'],`ARS ${n0(100000*Math.round(st.baseSpot*0.1))}`],
   sis:'Cierre diario: se revalúan los saldos en moneda extranjera al tipo de cambio de cierre (en Argentina, la Comunicación A 3500 del BCRA).',
   c:'Las partidas monetarias en moneda extranjera se reexpresan al cambio de cierre.',
   p:'Una sola fuente de tipo de cambio, con hora y versión: qué cotización se usó y cuándo.',
@@ -759,7 +759,7 @@ const FAQ=[
  {k:['sdi','ssi','instruccion'],a:'SDI (Settlement Delivery Instructions) son las instrucciones de pago: a qué cuenta pagarle al cliente y de cuál cobrarle, por moneda. Sin SDI el sistema no sabe a dónde mandar la plata, así que la operación no puede avanzar. En la demo lo ves con Café El Puerto.'},
  {k:['netting','neteo','netear'],a:'Netting es juntar los pagos del mismo cliente, misma moneda y misma fecha valor en una sola transferencia neta. Baja el costo y el riesgo de liquidación. Ojo: la contabilidad sigue siendo por operación, y si se cancela una, el neto se tiene que desarmar.'},
  {k:['mt103','swift','mt300','mensaje'],a:'SWIFT es la red de mensajes entre bancos. MT103 es un pago a un cliente; MT300 es la confirmación de una operación de cambio entre bancos; MT202 es un pago entre bancos. En Calypso son BOMessage que genera el engine de mensajes. La industria está migrando al formato ISO 20022 (mensajes MX).'},
- {k:['devengado','devengamiento','accrual','percibido'],a:'Devengado: el interés se reconoce día a día aunque se cobre o pague al final. Percibido: se registra recién cuando entra o sale la plata. Los bancos contabilizan por devengado. Ejemplo: un plazo fijo de ARS 20 M al 30% devenga unos ARS 16.438 por día.'},
+ {k:['devengado','devengamiento','accrual','percibido'],a:'Devengado: el interés se reconoce día a día aunque se cobre o pague al final. Percibido: se registra recién cuando entra o sale la plata. Los bancos contabilizan por devengado. Ejemplo: un plazo fijo de ARS 20 M al 22% devenga unos ARS 12.055 por día.'},
  {k:['mtm','valuacion','npv','valor razonable','mark to market'],a:'MTM (mark to market) es valuar cada operación viva a precios de hoy. El NPV es el valor presente de lo que se va a cobrar menos lo que se va a pagar. Cada día se registra la diferencia contra el día anterior en resultados.'},
  {k:['forward','seguro de cambio','paridad'],a:'Un forward fija hoy el precio de una compra o venta de dólares a futuro. Se calcula con paridad de tasas: F = spot × (1 + tasa ARS × t) ÷ (1 + tasa USD × t). Como el peso paga más tasa, el dólar futuro es más caro que el spot.'},
  {k:['bigdecimal','double','redondeo','half_even'],a:'Para plata se usa BigDecimal y no double, porque double es binario y no representa bien decimales como 0,1. Se fija la escala y el modo de redondeo (HALF_EVEN, o el que pida la regla de negocio). Un centavo de error por operación, en miles de operaciones, descuadra la contabilidad.'},
