@@ -1,5 +1,4 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
 <title>Mini Calypso Pyme</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -234,6 +233,47 @@ input[type=number]{font-family:var(--f-mono)}
 footer{border-top:1px solid var(--line);padding-block:18px;color:var(--muted);font-size:.82rem}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* sistemas */
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.fbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 .84rem var(--f-body);padding:6px 12px;border-radius:99px;cursor:pointer}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sys{display:flex;flex-direction:column;gap:10px}
+.sys .top2{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.sys .vendor{font-size:.8rem;color:var(--muted)}
+.sys .rank{font:600 .78rem var(--f-mono);color:var(--accent)}
+.sys dl{display:grid;grid-template-columns:1fr;gap:2px 0;margin:0;font-size:.86rem}
+.sys dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-top:6px}
+.sys dd{margin:0}
+.sys.open{outline:2px solid var(--accent);outline-offset:-1px}
+/* actos */
+.acts{display:flex;flex-direction:column;gap:10px}
+.actb{appearance:none;width:100%;text-align:left;cursor:pointer;background:none;border:0;color:var(--ink);font:inherit;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:0}
+.actb .n{font:600 .8rem var(--f-mono);color:var(--muted);width:2.2em}
+.actb .ar{color:var(--accent);font-weight:700;transition:transform .2s}
+.actb[aria-expanded="true"] .ar{transform:rotate(90deg)}
+.asiento{width:100%;border-collapse:collapse;font-size:.88rem}
+.asiento td{border-bottom:1px dashed var(--line);padding:6px 8px}
+.asiento td.h{padding-left:36px}
+.asiento .lbl{font:600 .7rem var(--f-mono);color:var(--muted);width:44px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.two{grid-template-columns:1fr}}
+.role{border-radius:10px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+.role.c{background:var(--good-soft)} .role.p{background:var(--info-soft)}
+.role b{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
+.role.c b{color:var(--good)} .role.p b{color:var(--info)}
+.q{font-size:.88rem;border-left:3px solid var(--warn);padding:4px 10px;background:var(--warn-soft);border-radius:0 8px 8px 0}
+/* asistente */
+.chat{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;padding:4px}
+.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:var(--sunk);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg small{display:block;font:500 .7rem var(--f-mono);color:var(--muted);margin-bottom:3px;white-space:normal}
+textarea{font:500 .95rem var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:76px;resize:vertical}
+.sugs{display:flex;flex-wrap:wrap;gap:6px}
+.status-ai{display:flex;gap:8px;align-items:center;font-size:.84rem}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--good)} .dot.off{background:var(--warn)}
 </style>
 
 <header class="top">
@@ -369,7 +409,7 @@ const r2=x=>Math.round(x*100)/100;
 const $=id=>document.getElementById(id);
 
 /* ====================== Estado ====================== */
-let st, ui={tab:'inicio',sel:null,stage:0,scen:null,tour:null,tourDone:{},tourIds:{},
+let st, ui={tab:'inicio',sel:null,stage:0,scen:null,tour:null,tourDone:{},tourIds:{},cat:'Todos',sys:null,act:null,aiDraft:'',
  form:{le:'IMPORTADORA_DEL_SUR',mod:'forward',buy:true,usd:50000,days:90,ars:20000000,tdDays:30,tdRate:30,loanAmt:30000000,cuotas:6,loanRate:45}};
 function fresh(){
  st={date:START,spot:1050,baseSpot:1050,rates:{USD:0.045,ARS:0.32},les:LES.map(l=>({...l})),sdis:new Set(),
@@ -553,8 +593,234 @@ const TOUR=[
 ];
 function tourGo(i){ui.tour=i;const s=TOUR[i];if(s.sel){const id=s.sel();if(id)ui.sel=id;}go(s.tab,true);}
 
+/* ====================== Sistemas del mercado ====================== */
+const CATS=['Todos','Mercados de capitales','Tesorería','Préstamos','Commodities','Inversiones','Core bancario'];
+const SYSTEMS=[
+ {id:'calypso',name:'Calypso',vendor:'Adenza · grupo Nasdaq',cat:'Mercados de capitales',usan:'Bancos, tesorerías, cámaras de compensación.',
+  fuerte:'De punta a punta y para muchos productos: carga del trade, workflow, pagos, mensajes SWIFT, contabilidad, colateral y riesgo.',
+  tec:'Java. Se extiende con código propio en paquetes calypsox: reglas de workflow, engines, mensajes y scheduled tasks. Base Oracle o SQL Server.',
+  demo:'Es el que imita esta demo: Trade, WfTradeRule, BOTransfer, BOMessage, BOPosting y Scheduled Task.',tab:'operaciones',
+  tip:'Es el del aviso. Mostrá que entendés el ciclo completo aunque no lo hayas usado.'},
+ {id:'murex',name:'Murex MX.3',vendor:'Murex · Francia',cat:'Mercados de capitales',usan:'Bancos grandes, tesorerías, también energía.',
+  fuerte:'Trading y riesgo de mercado para muchos productos, muy fuerte en derivados y en reportes regulatorios.',
+  tec:'Mucha configuración: workflows, reportes con su datamart en SQL y desarrollos en Java alrededor.',
+  demo:'Mismo ciclo que Calypso; cambian los nombres. Lo más cercano en la demo es la pestaña Riesgo (valuación).',tab:'riesgo',
+  tip:'Es el competidor directo. Si te preguntan por él, compará conceptos, no pantallas.'},
+ {id:'summit',name:'Finastra Summit',vendor:'Finastra · ex Misys, Reino Unido',cat:'Mercados de capitales',usan:'Bancos medianos y grandes.',
+  fuerte:'Tesorería y derivados de tasa de punta a punta.',
+  tec:'Núcleo en C/C++ con su propio kit de personalización, SQL e integraciones por mensajería.',
+  demo:'Equivale a Operaciones más Cierre del día: deals, flujos y liquidación.',tab:'cierre',
+  tip:'Los proyectos de migración de Summit a Calypso o Murex son comunes en consultoras.'},
+ {id:'kondor',name:'Finastra Kondor',vendor:'Finastra',cat:'Tesorería',usan:'Bancos regionales y medianos.',
+  fuerte:'Mesa de tesorería: cambios, money market y bonos, con posición en tiempo real.',
+  tec:'Configuración e integraciones; el foco está en el front office.',
+  demo:'Lo más parecido es Nueva operación: cargar FX spot y forwards con precio en vivo.',tab:'operar',
+  tip:'Sirve para explicar la diferencia entre un sistema de front office y uno de punta a punta.'},
+ {id:'loaniq',name:'Finastra Loan IQ',vendor:'Finastra',cat:'Préstamos',usan:'Bancos que dan préstamos comerciales y sindicados.',
+  fuerte:'Ciclo completo del préstamo: desembolsos, cuotas, tasa variable, comisiones, banco agente.',
+  tec:'Java, con API y scripting para extenderlo; mucha integración con contabilidad y pagos.',
+  demo:'Probá el préstamo del Taller Metalúrgico: cuotas por sistema alemán y control de límite.',tab:'clientes',
+  tip:'Sirve para mostrar que entendés préstamos, devengamiento de intereses y cronogramas.'},
+ {id:'frontarena',name:'FIS Front Arena',vendor:'FIS · Suecia, ex SunGard',cat:'Mercados de capitales',usan:'Bancos y brokers con trading de acciones y derivados.',
+  fuerte:'Trading en tiempo real, market making y derivados listados.',
+  tec:'Se extiende mucho con Python; también tiene integración por API.',
+  demo:'Equivale a Nueva operación y Riesgo, con precios de mercado en vivo.',tab:'riesgo',
+  tip:'Conocé que no todo es Java: ahí el lenguaje de extensión es Python.'},
+ {id:'openlink',name:'ION Openlink Endur / Findur',vendor:'ION Group',cat:'Commodities',usan:'Energéticas, traders de commodities y tesorerías.',
+  fuerte:'Endur para energía y commodities (gas, petróleo, electricidad); Findur para tesorería financiera.',
+  tec:'Extensiones en Java o .NET con su API OpenComponents.',
+  demo:'Mismo ciclo de vida del trade; cambian los productos (contratos físicos de energía).',tab:'operaciones',
+  tip:'Si te nombran ION, es un grupo que compró muchos sistemas: Openlink, Wallstreet, Fidessa, entre otros.'},
+ {id:'wallstreet',name:'ION Wallstreet Suite',vendor:'ION Group',cat:'Tesorería',usan:'Tesorerías de grandes empresas, bancos y bancos centrales.',
+  fuerte:'Gestión de tesorería: liquidez, deuda, inversiones y riesgo.',
+  tec:'Configuración e integraciones con ERP (SAP) y SWIFT.',
+  demo:'Equivale al plazo fijo y al cierre diario: liquidez, vencimientos y pagos.',tab:'cierre',
+  tip:'Del lado empresa, la tesorería es igual a la del banco pero mirada al revés.'},
+ {id:'simcorp',name:'SimCorp Dimension',vendor:'SimCorp · Dinamarca, grupo Deutsche Börse',cat:'Inversiones',usan:'Administradoras de fondos, aseguradoras y fondos de pensión.',
+  fuerte:'De punta a punta para inversiones: cartera, órdenes, cumplimiento y contabilidad de fondos.',
+  tec:'Mucha configuración, reportes y APIs de integración.',
+  demo:'La valuación de cartera (NPV) de la pestaña Riesgo es la base de lo que hace un fondo cada día.',tab:'riesgo',
+  tip:'Sirve para diferenciar la contabilidad de un banco de la contabilidad de un fondo (valor de cuotaparte).'},
+ {id:'temenos',name:'Temenos Transact',vendor:'Temenos · Suiza, ex T24',cat:'Core bancario',usan:'Bancos minoristas y comerciales, con mucha presencia en Latinoamérica.',
+  fuerte:'El corazón del banco: clientes, cuentas, depósitos, préstamos y contabilidad general.',
+  tec:'Históricamente jBASE e Infobasic; hoy también Java y APIs, con mucha parametrización.',
+  demo:'Calypso le manda los asientos al core o al mayor general: mirá la pestaña Contabilidad.',tab:'contable',
+  tip:'Explicá que Calypso no reemplaza al core: le pasa los asientos y los pagos.'}
+];
+const TERMS=[
+ ['Operación con el cliente','Trade','Deal o contrato'],
+ ['Qué se operó','Product','Instrumento o tipología'],
+ ['Contraparte','LegalEntity','Counterparty'],
+ ['A qué cuenta se paga','SDI','SSI (instrucciones estándar)'],
+ ['Estados y aprobaciones','Workflow + WfTradeRule','Workflow o proceso de validación'],
+ ['Pagos y cobros','BOTransfer','Cashflow o settlement'],
+ ['Avisos al cliente y pagos SWIFT','BOMessage (MT103, MT300)','Confirmations y payments'],
+ ['Asiento contable','BOPosting · Accounting Engine','Accounting entries'],
+ ['Procesos nocturnos','Scheduled Task','Batch o procesos de fin de día'],
+ ['Cuánto vale hoy','NPV (pricer)','MTM o valuación']
+];
+
+/* ====================== Actos económicos ====================== */
+const fwdBase=(spot,days)=>{const t=days/365;return spot*(1+st.rates.ARS*t)/(1+st.rates.USD*t);};
+function actos(){const s=st.baseSpot,sp=fwdBase(s,2)*(1+SPREAD),fp=fwdBase(s,90)*(1+SPREAD),fpShock=fwdBase(s*1.1,90);
+ const mtm=-(50000*fpShock-50000*fp)/(1+st.rates.ARS*90/365);const tdI=20000000*0.30*30/365,ln1=60000000*0.45*30/365;
+ return [
+ {id:'pf-alta',g:'Captación',acto:'Constitución de un plazo fijo',ej:'La Panadería deposita ARS 20.000.000 a 30 días al 30% anual.',
+  as:[['Banco ARS','activo: entra la plata'],['Depósitos a plazo','pasivo: el banco se la debe al cliente'],'ARS 20.000.000'],
+  sis:'Trade TermDeposit → BOTransfer RECEIVE → BOPosting cuando se liquida.',
+  c:'Para el banco un depósito es un pasivo: es plata del cliente que tiene que devolver.',
+  p:'El asiento sale cuando la transferencia se liquida, no cuando se carga el trade. Si el trade se cancela antes, no hay nada que revertir.',
+  q:'¿Por qué un plazo fijo no consume límite de crédito?',scen:'plazo-fijo'},
+ {id:'pf-dev',g:'Captación',acto:'Devengamiento diario de intereses',ej:`ARS 20.000.000 × 30% ÷ 365 = ARS ${n0(tdI/30)} por día.`,
+  as:[['Intereses pagados','resultado: es un gasto'],['Intereses a pagar','pasivo: todavía no se pagaron'],`ARS ${n0(tdI/30)} por día`],
+  sis:'Accounting Engine con un evento de devengamiento en cada cierre diario.',
+  c:'Principio de devengado: el gasto se reconoce día a día aunque se pague al final.',
+  p:'Convención de días (ACT/365 o 30/360) y redondeo: un centavo por día en miles de operaciones se nota. Por eso BigDecimal y no double.',
+  q:'¿Qué diferencia hay entre devengado y percibido?',note:'La demo registra el interés al vencer; un banco real lo devenga todos los días.'},
+ {id:'pf-venc',g:'Captación',acto:'Vencimiento del plazo fijo',ej:`Al día 30 el banco devuelve el capital y ARS ${n0(tdI)} de interés.`,
+  as:[['Depósitos a plazo + Intereses a pagar','se cancela el pasivo'],['Banco ARS','sale la plata'],`ARS ${n0(20000000+tdI)}`],
+  sis:'Scheduled Task de vencimiento → trade MATURED → transferencias PAY → TRANSFERENCIA_LOCAL.',
+  c:'Se cancela la deuda con el cliente y el interés que ya estaba devengado.',
+  p:'Si vence un feriado, la fecha valor se corre: cada moneda tiene su calendario de feriados.',
+  q:'¿Qué pasa con un plazo fijo que vence un domingo?',tab:'cierre'},
+ {id:'pr-alta',g:'Préstamos',acto:'Desembolso de un préstamo',ej:'El Taller recibe ARS 60.000.000 a 6 cuotas al 45% anual.',
+  as:[['Préstamos a pymes','activo: derecho a cobrar'],['Banco ARS','sale la plata'],'ARS 60.000.000'],
+  sis:'Trade Loan; CheckCreditLimit antes de VERIFIED; BOTransfer PAY con el desembolso.',
+  c:'El préstamo es un activo: el banco tiene derecho a cobrarlo.',
+  p:'La regla de límite suma lo que el cliente ya usa en otras operaciones vivas, no solo la nueva.',
+  q:'¿Qué controles corren antes de desembolsar un préstamo?',scen:'prestamo'},
+ {id:'pr-cuota',g:'Préstamos',acto:'Cobro de una cuota (sistema alemán)',ej:`Primera cuota: capital ARS 10.000.000 + interés ARS ${n0(ln1)} (60 M × 45% × 30 ÷ 365).`,
+  as:[['Banco ARS','entra la plata'],['Préstamos a pymes + Intereses ganados','baja el activo y se registra la ganancia'],`ARS ${n0(10000000+ln1)}`],
+  sis:'Dos BOTransfer RECEIVE (capital e interés) que el netting junta en un cobro; dos BOPosting.',
+  c:'El capital reduce el activo; el interés es ganancia del período.',
+  p:'Netting junta los pagos, pero la contabilidad sigue separando capital e interés: una transferencia, dos asientos.',
+  q:'¿Por qué en el sistema alemán la cuota baja cada mes?',tab:'cierre'},
+ {id:'pr-prev',g:'Préstamos',acto:'Previsión por incobrabilidad',ej:'El banco estima que puede perder el 2% del préstamo: ARS 1.200.000.',
+  as:[['Cargo por incobrabilidad','resultado: pérdida esperada'],['Previsión por riesgo de incobrabilidad','regularizadora: resta al activo'],'ARS 1.200.000'],
+  sis:'No está en la demo. Sale de modelos de pérdida esperada que alimentan la contabilidad.',
+  c:'NIIF 9: se reconoce la pérdida esperada, no solo la que ya ocurrió.',
+  p:'Es un proceso batch sobre toda la cartera: tiene que ser repetible y auditable.',
+  q:'¿Qué es una cuenta regularizadora?'},
+ {id:'fx-spot',g:'Cambios',acto:'Venta de dólares spot a un cliente',ej:`La Importadora compra USD 10.000 a $ ${n2(sp)} (precio de mercado + 0,3% de spread).`,
+  as:[['Banco ARS · Posición de cambio USD','entran pesos, baja la posición en dólares'],['Posición de cambio ARS · Banco USD','salen dólares'],`ARS ${n0(10000*sp)} / USD 10.000`],
+  sis:'Trade FX spot a T+2; dos BOTransfer (cobra ARS, paga USD); MT103 por el pago en dólares.',
+  c:'Se lleva una posición por moneda; el spread es la ganancia de la mesa.',
+  p:'Fecha de operación no es fecha valor (T+2): el asiento va con fecha valor.',
+  q:'¿Qué es T+2 y por qué existe?',scen:'importador-spot'},
+ {id:'fwd-alta',g:'Derivados',acto:'Concertación de un seguro de cambio',ej:`La Importadora compra USD 50.000 a 90 días a $ ${n2(fp)}.`,
+  as:[['Deudores por ventas a término','cuentas de orden: derecho a cobrar los pesos'],['Acreedores por ventas a término','cuentas de orden: obligación de entregar dólares'],'USD 50.000'],
+  sis:'Trade FX forward; no mueve plata hasta el vencimiento; manda confirmación (MT300 entre bancos).',
+  c:'Al concertar no hay caja: el derivado nace con valor casi cero y se expone fuera de balance o a valor razonable.',
+  p:'Precio por paridad de tasas: F = spot × (1 + tasa ARS × t) ÷ (1 + tasa USD × t).',
+  q:'¿Por qué el dólar a 90 días es más caro que el de hoy?',scen:'importador-forward'},
+ {id:'fwd-mtm',g:'Derivados',acto:'Valuación diaria a mercado (MTM)',ej:`Si el dólar sube 10%, el forward que vendió el banco le genera una pérdida de ≈ ARS ${n0(-mtm)}.`,
+  as:[['Resultado por valuación de derivados','pérdida del día'],['Derivados (pasivo)','lo que el banco perdería si cerrara hoy'],`≈ ARS ${n0(-mtm)}`],
+  sis:'Scheduled Task de MTM: recalcula el NPV de cada trade vivo con el spot y las tasas del día.',
+  c:'Valor razonable con cambios en resultados: se registra la diferencia contra ayer, no el total.',
+  p:'El asiento es NPV de hoy menos NPV de ayer. Si se reprocesa el día no se puede duplicar.',
+  q:'¿Por qué pierde el banco si sube el dólar, si ya fijó el precio?',tab:'cierre'},
+ {id:'fwd-liq',g:'Derivados',acto:'Liquidación del forward',ej:`Día 90: el banco cobra ARS ${n0(50000*fp)} y entrega USD 50.000.`,
+  as:[['Banco ARS · Posición de cambio USD','entran pesos'],['Posición de cambio ARS · Banco USD','salen dólares'],`ARS ${n0(50000*fp)} / USD 50.000`],
+  sis:'Vencimiento → BOTransfer liquidadas → MT103 → BOPosting; se reversan las cuentas de orden y el MTM acumulado.',
+  c:'El resultado final ya se fue reconociendo día a día por el MTM.',
+  p:'El orden del cierre importa: valuación, vencimiento, netting, liquidación. Cambiarlo cambia los números.',
+  q:'¿Qué diferencia hay entre entrega física y non-deliverable (como el dólar futuro de A3, que se liquida en pesos)?',tab:'cierre'},
+ {id:'net',g:'Cierre',acto:'Neteo de pagos',ej:'La Exportadora vende USD 30.000 y compra USD 12.000 con la misma fecha: se mueven USD 18.000 netos.',
+  as:[['Banco USD','entran USD 30.000 y salen USD 12.000'],['Posición de cambio USD','un asiento por cada operación'],'USD 30.000 y USD 12.000'],
+  sis:'Scheduled Task de netting: una BOTransfer madre y las hijas en NETEADA (mismo cliente, moneda y fecha valor).',
+  c:'Netear pagos no es compensar en contabilidad: el detalle por operación se conserva.',
+  p:'La clave de agrupación, y que si se cancela una operación después se desarme el neto.',
+  q:'¿Qué baja el netting: el riesgo, el costo o las dos cosas?',scen:'netting'},
+ {id:'reval',g:'Cierre',acto:'Revaluación de la posición en dólares',ej:'El banco tiene USD 100.000 y el dólar pasa de $ 1.050 a $ 1.155.',
+  as:[['Posición de cambio USD','vale más en pesos'],['Diferencia de cambio','resultado: ganancia'],'ARS 10.500.000'],
+  sis:'Cierre diario: se revalúan los saldos en moneda extranjera al tipo de cambio de cierre (en Argentina, la Comunicación A 3500 del BCRA).',
+  c:'Las partidas monetarias en moneda extranjera se reexpresan al cambio de cierre.',
+  p:'Una sola fuente de tipo de cambio, con hora y versión: qué cotización se usó y cuándo.',
+  q:'¿Qué es una partida monetaria?',tab:'cierre'},
+ {id:'cancel',g:'Cierre',acto:'Cancelación y contraasiento',ej:'Se cancela una operación que ya tenía un pago contabilizado.',
+  as:[['La cuenta que estaba en el haber','se invierte'],['La cuenta que estaba en el debe','se invierte'],'el mismo monto'],
+  sis:'CANCELED: el TransferEngine cancela lo pendiente; lo contabilizado se revierte con asientos inversos.',
+  c:'Nunca se borra un asiento: se registra su inverso, para la trazabilidad y la auditoría.',
+  p:'Eventos inmutables y reversas: nada de DELETE en tablas contables.',
+  q:'¿Cómo se corrige un asiento mal hecho?'}
+ ];}
+function trialBalance(){const m=new Map();
+ st.postings.forEach(x=>{[[x.debit,'d'],[x.credit,'h']].forEach(([a,s])=>{const k=a+'|'+x.ccy;const o=m.get(k)||{acc:a,ccy:x.ccy,d:0,h:0};o[s]+=x.amount;m.set(k,o);});});
+ return [...m.values()].sort((a,b)=>a.ccy.localeCompare(b.ccy)||a.acc.localeCompare(b.acc));}
+
+/* ====================== Asistente IA ====================== */
+const ai={s:null,ready:false,mode:'ask',msgs:[],busy:false,offlineWhy:'',qi:0,ctrl:null};
+const sampleP=(window.claude&&typeof window.claude.use==='function')?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
+sampleP.then(s=>{ai.s=s;ai.ready=true;if(!s)ai.offlineWhy='Esta vista no tiene acceso a la IA de Claude.';if(ui.tab==='ia')render();});
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const FAQ=[
+ {k:['calypso','que es'],a:'Calypso es un sistema de punta a punta para mercados de capitales. Un banco carga ahí cada operación (cambios, tasas, bonos, préstamos), la valida con un workflow, genera los pagos y los mensajes SWIFT, y produce los asientos contables. Está hecho en Java y se personaliza con código propio en paquetes calypsox.'},
+ {k:['workflow','regla','check','update','transicion'],a:'El workflow define los estados de un trade (PENDING, VERIFIED, CONFIRMED…) y las transiciones permitidas. En cada transición corren reglas: check() valida y puede frenar; update() modifica el trade después de pasar. Una validación va en check(), con un mensaje claro para back office y tests de cada caso.'},
+ {k:['sdi','ssi','instruccion'],a:'SDI (Settlement Delivery Instructions) son las instrucciones de pago: a qué cuenta pagarle al cliente y de cuál cobrarle, por moneda. Sin SDI el sistema no sabe a dónde mandar la plata, así que la operación no puede avanzar. En la demo lo ves con Café El Puerto.'},
+ {k:['netting','neteo','netear'],a:'Netting es juntar los pagos del mismo cliente, misma moneda y misma fecha valor en una sola transferencia neta. Baja el costo y el riesgo de liquidación. Ojo: la contabilidad sigue siendo por operación, y si se cancela una, el neto se tiene que desarmar.'},
+ {k:['mt103','swift','mt300','mensaje'],a:'SWIFT es la red de mensajes entre bancos. MT103 es un pago a un cliente; MT300 es la confirmación de una operación de cambio entre bancos; MT202 es un pago entre bancos. En Calypso son BOMessage que genera el engine de mensajes. La industria está migrando al formato ISO 20022 (mensajes MX).'},
+ {k:['devengado','devengamiento','accrual','percibido'],a:'Devengado: el interés se reconoce día a día aunque se cobre o pague al final. Percibido: se registra recién cuando entra o sale la plata. Los bancos contabilizan por devengado. Ejemplo: un plazo fijo de ARS 20 M al 30% devenga unos ARS 16.438 por día.'},
+ {k:['mtm','valuacion','npv','valor razonable','mark to market'],a:'MTM (mark to market) es valuar cada operación viva a precios de hoy. El NPV es el valor presente de lo que se va a cobrar menos lo que se va a pagar. Cada día se registra la diferencia contra el día anterior en resultados.'},
+ {k:['forward','seguro de cambio','paridad'],a:'Un forward fija hoy el precio de una compra o venta de dólares a futuro. Se calcula con paridad de tasas: F = spot × (1 + tasa ARS × t) ÷ (1 + tasa USD × t). Como el peso paga más tasa, el dólar futuro es más caro que el spot.'},
+ {k:['bigdecimal','double','redondeo','half_even'],a:'Para plata se usa BigDecimal y no double, porque double es binario y no representa bien decimales como 0,1. Se fija la escala y el modo de redondeo (HALF_EVEN, o el que pida la regla de negocio). Un centavo de error por operación, en miles de operaciones, descuadra la contabilidad.'},
+ {k:['asiento','posting','partida doble','debe','haber'],a:'Cada pago liquidado genera un asiento de partida doble: una cuenta al debe y otra al haber por el mismo monto. En Calypso es un BOPosting que genera el Accounting Engine según reglas contables por producto y evento. Los asientos no se borran: se revierten con el inverso.'},
+ {k:['scheduled task','cierre','batch','fin de dia','eod'],a:'Las Scheduled Tasks son los procesos programados, sobre todo los del cierre diario: valuación, vencimientos, netting, liquidación, revaluación y reportes. El orden importa, y cada tarea tiene que poder reprocesarse sin duplicar.'},
+ {k:['engine','evento','psevent','event server'],a:'Cada cambio publica un evento (PSEvent) en el Event Server. Los engines están suscriptos y reaccionan: el de transferencias genera pagos, el de mensajes arma los SWIFT, el contable los asientos. Si un engine se cae, los eventos quedan pendientes y se reprocesan cuando vuelve.'},
+ {k:['t+2','fecha valor','spot'],a:'T+2 significa que la operación se paga dos días hábiles después de pactarla. Existe para dar tiempo a confirmar y mover los fondos entre bancos y zonas horarias. El asiento y el pago van con fecha valor, no con fecha de operación.'},
+ {k:['cuatro ojos','aprobacion','supervisor','four eyes'],a:'Control de cuatro ojos: una operación que supera cierto monto la tiene que aprobar otra persona distinta de quien la cargó. En la demo el tope es USD 75.000.'},
+ {k:['aleman','frances','cuota','amortizacion'],a:'Sistema alemán: capital fijo en cada cuota y el interés sobre el saldo, así que la cuota baja. Sistema francés: cuota constante; al principio es casi todo interés y al final casi todo capital.'},
+ {k:['limite','credito','exposicion'],a:'El límite de crédito es cuánto está dispuesto a perder el banco con un cliente si no cumple. Un préstamo usa el saldo pendiente; un forward, una parte del nominal; un plazo fijo no usa porque el que debe es el banco.'},
+ {k:['migracion','upgrade','version'],a:'En una migración de versión los riesgos son: código propio que usa APIs que cambiaron, cambios de comportamiento silenciosos y la migración de datos. La clave es comparar en automático los resultados de la versión vieja y la nueva con las mismas operaciones.'},
+ {k:['ia','inteligencia artificial','chatgpt','claude'],a:'La IA sirve para código repetitivo, tests, consultas SQL y entender código ajeno. Límites: no conoce la configuración del cliente, puede inventar métodos y no garantiza que un cálculo financiero esté bien. Nunca se pegan datos del banco en una herramienta externa si la política no lo permite.'}
+];
+const QBANK=[
+ {q:'Contame en un minuto qué es Calypso y qué parte del banco cubre.',k:['front','back','trade','contab','workflow','pago'],m:'Es un sistema de punta a punta: el front carga el trade, el workflow lo valida, back office genera pagos y mensajes SWIFT, y contabilidad recibe los asientos. Está en Java y se extiende con código propio.'},
+ {q:'Te piden una validación nueva en el workflow. ¿Dónde la ponés y cómo la probás?',k:['check','transicion','error','test','mensaje'],m:'En el check() de una regla en la transición que corresponde, con un mensaje de error claro para back office. Tests de los casos que pasa, que no pasa y que no aplica. Y antes pregunto qué pasa con las operaciones que ya existen.'},
+ {q:'Back office llama: hay trades VERIFIED de ayer sin transferencias. ¿Qué hacés?',k:['acot','sql','engine','evento','log','duplic','causa'],m:'Acoto el alcance con SQL, reviso el engine de transferencias y los eventos pendientes, aviso al negocio, reproceso sin duplicar pagos y cierro con la causa raíz y una alerta.'},
+ {q:'¿Por qué usarías BigDecimal y no double para importes?',k:['precision','redondeo','half','binario','centavo','escala'],m:'double es binario y no representa exacto decimales como 0,1. BigDecimal con escala y modo de redondeo definidos (por ejemplo HALF_EVEN) evita errores de centavos que descuadran la contabilidad.'},
+ {q:'Explicame los asientos de un plazo fijo desde que entra la plata hasta que vence.',k:['pasivo','banco','deveng','interes','venc'],m:'Al constituirlo: debe Banco, haber Depósitos a plazo (pasivo). Cada día se devenga el interés: debe Intereses pagados, haber Intereses a pagar. Al vencer: se cancelan el depósito y los intereses a pagar contra Banco.'},
+ {q:'¿Qué es el netting y qué cuidarías al programarlo?',k:['cliente','moneda','fecha','cancel','contab'],m:'Agrupar pagos del mismo cliente, moneda y fecha valor. Cuidaría la clave de agrupación, que una cancelación posterior desarme el neto y que la contabilidad siga siendo por operación.'},
+ {q:'¿Qué riesgos ves en una migración de versión de Calypso?',k:['api','compar','dato','regres','test','rollback'],m:'APIs que cambiaron en el código propio, cambios silenciosos de comportamiento y la migración de datos. Comparación automática de resultados entre versiones y un plan de vuelta atrás.'},
+ {q:'¿Cómo usás la IA trabajando para un banco?',k:['confiden','revis','test','invent','politica'],m:'Para código repetitivo, tests y SQL. Reviso todo y lo cubro con tests; sé que puede inventar APIs; y no pego datos del banco si la política no lo permite.'}
+];
+function offlineAnswer(q){const n=norm(q);
+ const KEYS={calypso:['calypso'],murex:['murex','mx.3'],summit:['summit'],kondor:['kondor'],loaniq:['loan iq','loaniq'],frontarena:['front arena','frontarena'],openlink:['openlink','endur','findur'],wallstreet:['wallstreet'],simcorp:['simcorp'],temenos:['temenos','t24','transact']};
+ const sys=SYSTEMS.filter(s=>KEYS[s.id].some(k=>n.includes(k)));
+ if(sys.length)return sys.map(s=>`${s.name} (${s.vendor})\nPara qué: ${s.fuerte}\nQuién lo usa: ${s.usan}\nCómo se programa: ${s.tec}\nEn la entrevista: ${s.tip}`).join('\n\n')+(sys.length>1?'\n\nEn común: todos cubren el ciclo de la operación (carga, validación, pago, contabilidad y valuación). Cambian el foco y los nombres de los objetos.':'');
+ let best=null,score=0;FAQ.forEach(f=>{const s=f.k.filter(k=>n.includes(k)).length;if(s>score){score=s;best=f;}});
+ return best?best.a:'No tengo una respuesta guardada para eso. Probá con palabras como: workflow, SDI, netting, MT103, devengado, MTM, forward, BigDecimal, asiento, scheduled task, migración, o el nombre de un sistema (Murex, Summit, Temenos…).';}
+function gradeOffline(i,ans){const Q=QBANK[i],n=norm(ans),hit=Q.k.filter(k=>n.includes(k)),miss=Q.k.filter(k=>!n.includes(k));
+ return `Mencionaste: ${hit.length?hit.join(', '):'ninguna de las ideas clave'}.\n${miss.length?'Te faltó tocar: '+miss.join(', ')+'.':'Tocaste todas las ideas clave.'}\nRespuesta fuerte: ${Q.m}`;}
+function stateSummary(){const by={};st.trades.forEach(t=>by[t.status]=(by[t.status]||0)+1);
+ return `Fecha de la demo: ${st.date}. Dólar spot ${st.spot}. Tasas ARS ${st.rates.ARS*100}% y USD ${st.rates.USD*100}%. Trades: ${Object.entries(by).map(([k,v])=>k+' '+v).join(', ')||'ninguno'}. `+
+  st.trades.slice(0,12).map(t=>`#${t.id} ${pname(t.product)} ${le(t.le).name} ${t.status}`).join('; ')+'.';}
+const AI_BASE='Sos un tutor que prepara a una ingeniera full stack senior (fue CTO, sabe Java y SQL) para entrevistas en una consultora que implementa Calypso en bancos. Nunca usó Calypso y lo dice con honestidad. Respondé en español rioplatense, claro y concreto, en menos de 180 palabras salvo que pidan más, con un ejemplo numérico o de código corto si ayuda. Cuando hables de contabilidad, mostrá el asiento con debe y haber. Si no estás seguro de un detalle específico de un sistema (nombres de clases, versiones, firmas de métodos), decilo en vez de inventarlo. Texto plano, sin markdown con asteriscos.';
+const AI_INTERVIEW='Hacé de Diego, líder técnico de un equipo Calypso en una consultora que trabaja para bancos. Entrevista técnica realista en español rioplatense. Hacé UNA pregunta por vez sobre el día a día: incidentes de producción, Java, SQL, workflow y engines de Calypso a nivel conceptual, contabilidad bancaria (asientos, devengado, MTM), migraciones de versión y uso responsable de IA. Cuando la candidata responde, devolvé exactamente: "Bien:" con 1 o 2 puntos, "Mejorar:" con 1 punto, "Respuesta fuerte:" en 2 o 3 líneas, y después "Siguiente pregunta:" con la próxima. No asumas que ella usó Calypso. Texto plano, sin asteriscos.';
+async function aiSend(text,hidden){if(ai.busy)return;text=(text||'').trim();if(!text)return;
+ ai.msgs.push({role:'user',text,hidden:!!hidden});
+ if(!ai.s){ // modo sin conexión
+  let a;if(ai.mode==='ask')a=offlineAnswer(text);
+  else if(hidden){a=QBANK[ai.qi%QBANK.length].q;}
+  else{a=gradeOffline(ai.qi%QBANK.length,text);ai.qi++;a+=`\n\nSiguiente pregunta: ${QBANK[ai.qi%QBANK.length].q}`;}
+  ai.msgs.push({role:'assistant',text:a,src:'guardada'});render();scrollChat();return;}
+ const sys=(ai.mode==='ask'?AI_BASE:AI_INTERVIEW+' '+AI_BASE)+' Estado actual del simulador: '+stateSummary();
+ const hist=[];ai.msgs.filter(m=>m.src!=='error').forEach(m=>{const l=hist[hist.length-1];if(l&&l.role===m.role)l.content+='\n\n'+m.text;else hist.push({role:m.role,content:m.text});});
+ while(hist.length&&hist[0].role!=='user')hist.shift();
+ hist[0]={role:'user',content:sys+'\n\n'+hist[0].content};
+ const msg={role:'assistant',text:'Pensando…',src:'IA de Claude'};ai.msgs.push(msg);ai.busy=true;ai.ctrl=new AbortController();render();scrollChat();
+ try{const r=await ai.s(hist,{cache:false,signal:ai.ctrl.signal,modelTier:'quick',onText:({text})=>{msg.text=text;const el=$('ai-live');if(el){el.textContent=text;scrollChat();}}});
+  msg.text=r.text||msg.text;}
+ catch(e){const c=e&&e.code;
+  if(c==='not_granted'){ai.s=null;ai.offlineWhy='No se dio permiso para usar la IA. Sigo con respuestas guardadas.';msg.text=ai.mode==='ask'?offlineAnswer(text):QBANK[ai.qi%QBANK.length].q;msg.src='guardada';}
+  else if(c==='rate_limited'){msg.text='La IA está recibiendo muchas consultas. Esperá un minuto y probá de nuevo.';msg.src='error';}
+  else if(e&&e.name==='AbortError'){msg.text=(e.text||msg.text)+' [cortado]';}
+  else{msg.text='No pude obtener respuesta de la IA ('+(c||'error')+'). Respuesta guardada:\n'+offlineAnswer(text);msg.src='error';}}
+ ai.busy=false;ai.ctrl=null;render();scrollChat();}
+function scrollChat(){const c=$('chat');if(c)c.scrollTop=c.scrollHeight;}
+function askAI(q){ai.mode='ask';go('ia');aiSend(q);}
+
 /* ====================== Render ====================== */
-const TABS=[['inicio','Cómo funciona'],['clientes','Clientes'],['operar','Nueva operación'],['operaciones','Operaciones'],['cierre','Cierre del día'],['riesgo','Riesgo'],['actividad','Actividad']];
+const TABS=[['inicio','Cómo funciona'],['clientes','Clientes'],['operar','Nueva operación'],['operaciones','Operaciones'],['cierre','Cierre del día'],['riesgo','Riesgo'],['contable','Contabilidad'],['sistemas','Sistemas'],['ia','IA'],['actividad','Actividad']];
 function go(tab,keepTour){ui.tab=tab;try{history.replaceState(null,'','#'+tab);}catch(e){}render();
  if(!keepTour)window.scrollTo({top:0});}
 function chip(s,txt){return `<span class="chip s-${esc(s)}">${esc(txt||s)}</span>`;}
@@ -563,7 +829,7 @@ function render(){
  $('h-rates').textContent=`${pct(st.rates.ARS)} / ${pct(st.rates.USD)}`;
  const counts={operaciones:st.trades.length};
  $('tabs').innerHTML=TABS.map(([id,l])=>`<button class="tab" type="button" data-act="tab" data-tab="${id}" ${ui.tab===id?'aria-current="page"':''}>${l}${counts[id]?`<span class="count">${counts[id]}</span>`:''}</button>`).join('');
- const V={inicio:vInicio,clientes:vClientes,operar:vOperar,operaciones:vOperaciones,cierre:vCierre,riesgo:vRiesgo,actividad:vActividad}[ui.tab]||vInicio;
+ const V={inicio:vInicio,clientes:vClientes,operar:vOperar,operaciones:vOperaciones,cierre:vCierre,riesgo:vRiesgo,actividad:vActividad,contable:vContable,sistemas:vSistemas,ia:vIA}[ui.tab]||vInicio;
  $('view').innerHTML=`<div class="view">${V()}</div>`;
  if(ui.tab==='operar')updatePreview();
  renderTour();
@@ -576,6 +842,7 @@ function vInicio(){const s=STAGES[ui.stage];
    <h1>Así trabaja un banco con sus clientes pyme</h1>
    <p class="lead">Calypso es el sistema donde un banco registra cada operación con un cliente, como comprar dólares, un plazo fijo o un préstamo, y la sigue hasta que se paga y se contabiliza. Esta demo simula una mesa para pymes: vos hacés de banco y los clientes son cinco pymes ficticias.</p>
    <div class="row"><button class="btn primary" type="button" data-act="tour-start">Hacer el recorrido guiado · ${TOUR.length} pasos</button><button class="btn" type="button" data-act="tab" data-tab="clientes">Ver los clientes</button></div>
+   <div class="row"><button class="btn sm" type="button" data-act="tab" data-tab="contable">Plantilla de asientos para la entrevista</button><button class="btn sm" type="button" data-act="tab" data-tab="sistemas">Los 10 sistemas del mercado</button><button class="btn sm" type="button" data-act="tab" data-tab="ia">Practicar con la IA</button></div>
   </div>
   <div class="card flat stack">
    <span class="eyebrow">Cómo usar esta demo</span>
@@ -773,6 +1040,54 @@ function vActividad(){const K={trade:['VERIFIED','Trade'],rule:['PENDING','Regla
  return `<div class="head"><div><h2>Actividad</h2><p>En Calypso cada cambio publica un evento (PSEvent) en el Event Server. Los engines están suscriptos y reaccionan. Este registro es lo que mira soporte cuando algo falla.</p></div></div>
  <section class="card"><div class="timeline">${[...st.log].reverse().slice(0,150).map(l=>`<div class="ev"><span class="num small">${fds(l.date)}</span><span>${chip(K[l.kind][0],K[l.kind][1])}</span><div><b class="small">${esc(l.title)}</b><p class="small muted">${esc(l.detail)}</p></div></div>`).join('')}</div></section>`;}
 
+function askBtn(q,label){return `<button class="btn sm ghost" type="button" data-act="ask" data-q="${esc(q)}">${label||'Preguntarle a la IA'}</button>`;}
+function vContable(){const A=actos(),groups=[...new Set(A.map(a=>a.g))],tb=trialBalance();
+ const tot={};tb.forEach(r=>{tot[r.ccy]=tot[r.ccy]||{d:0,h:0};tot[r.ccy].d+=r.d;tot[r.ccy].h+=r.h;});
+ return `<div class="head"><div><span class="eyebrow">Plantilla para la entrevista · contadora y programadora</span><h2>Actos económicos y sus asientos</h2>
+  <p>Cada cosa que pasa con un cliente es un acto económico: genera un asiento de partida doble y, en el sistema, un objeto y un evento. Abrí cada uno para ver el asiento con números de la demo, qué tiene que saber una contadora, qué tiene que cuidar una programadora y la pregunta típica de entrevista.</p></div></div>
+ ${groups.map(g=>`<section class="stack"><h3>${g}</h3><div class="acts">${A.filter(a=>a.g===g).map(a=>{const i=A.indexOf(a)+1,open=ui.act===a.id;return `
+  <article class="card" id="act-${a.id}"><button class="actb" type="button" data-act="act" data-id2="${a.id}" aria-expanded="${open}"><span class="n">${String(i).padStart(2,'0')}</span><span><b>${a.acto}</b><span class="small muted" style="display:block">${a.ej}</span></span><span class="ar">›</span></button>
+  ${open?`<div class="stack" style="margin-top:14px">
+   <div class="tbl"><table class="asiento"><tbody>
+    <tr><td class="lbl">DEBE</td><td><b>${a.as[0][0]}</b> <span class="small muted">· ${a.as[0][1]}</span></td><td class="r num">${a.as[2]}</td></tr>
+    <tr><td class="lbl">HABER</td><td class="h"><b>${a.as[1][0]}</b> <span class="small muted">· ${a.as[1][1]}</span></td><td class="r num">${a.as[2]}</td></tr></tbody></table></div>
+   <p class="small"><span class="eyebrow">En el sistema</span><br><span class="mono">${a.sis}</span></p>
+   <div class="two"><div class="role c"><b>Como contadora</b>${a.c}</div><div class="role p"><b>Como programadora</b>${a.p}</div></div>
+   ${a.note?`<p class="note">${a.note}</p>`:''}
+   <p class="q"><b>Te pueden preguntar:</b> ${a.q}</p>
+   <div class="row">${a.scen?`<button class="btn primary sm" type="button" data-act="scen-go" data-id2="${a.scen}">Simular este caso en la demo</button>`:''}${a.tab?`<button class="btn sm" type="button" data-act="tab" data-tab="${a.tab}">Ir a ${TABS.find(x=>x[0]===a.tab)[1]}</button>`:''}${askBtn(a.q,'Pedirle a la IA que me lo explique')}</div>
+  </div>`:''}</article>`;}).join('')}</div></section>`).join('')}
+ <section class="card stack" id="tb"><div class="sh row" style="justify-content:space-between"><h3>Balance de sumas y saldos de la demo</h3>${Object.entries(tot).map(([c,v])=>Math.abs(v.d-v.h)<0.01?chip('ok',c+': debe = haber'):chip('bad',c+': descuadre')).join(' ')}</div>
+  <p class="small muted">Suma todos los asientos que generó el simulador. En partida doble, el total del debe tiene que ser igual al del haber en cada moneda: es el primer control que hace contabilidad y un buen test automático.</p>
+  ${tb.length?`<div class="tbl"><table><thead><tr><th>Cuenta</th><th>Moneda</th><th class="r">Debe</th><th class="r">Haber</th><th class="r">Saldo</th></tr></thead><tbody>${tb.map(r=>`<tr><td>${esc(r.acc)}</td><td class="mono">${r.ccy}</td><td class="r num">${n0(r.d)}</td><td class="r num">${n0(r.h)}</td><td class="r num">${n0(r.d-r.h)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="muted small">Todavía no hay asientos: se generan al liquidar pagos.</p>`}
+  <div class="row"><button class="btn primary sm" type="button" data-act="next">Avanzar hasta el próximo pago y contabilizar</button></div></section>`;}
+function vSistemas(){const list=SYSTEMS.filter(s=>ui.cat==='Todos'||s.cat===ui.cat);
+ return `<div class="head"><div><span class="eyebrow">Lo que vas a escuchar en la consultora</span><h2>Los 10 sistemas financieros más usados</h2>
+  <p>Calypso no está solo. Estos son los sistemas que más aparecen en bancos, tesorerías y administradoras. Todos resuelven el mismo ciclo: cargar la operación, validarla, pagarla, contabilizarla y valuarla. Cambian los nombres y el foco.</p></div></div>
+ <div class="filters" role="group" aria-label="Filtrar por tipo">${CATS.map(c=>`<button class="fbtn" type="button" data-act="cat" data-c="${c}" aria-pressed="${ui.cat===c}">${c}</button>`).join('')}</div>
+ <div class="grid g3">${list.map(s=>{const i=SYSTEMS.indexOf(s)+1,open=ui.sys===s.id;return `<article class="card sys ${open?'open':''}" id="sys-${s.id}">
+  <div class="top2"><div><span class="rank">${String(i).padStart(2,'0')} · ${s.cat}</span><h3>${s.name}</h3><span class="vendor">${s.vendor}</span></div></div>
+  <p class="small">${s.fuerte}</p>
+  ${open?`<dl><dt>Quién lo usa</dt><dd>${s.usan}</dd><dt>Cómo se programa</dt><dd>${s.tec}</dd><dt>Dónde lo ves en la demo</dt><dd>${s.demo}</dd><dt>Para la entrevista</dt><dd>${s.tip}</dd></dl>
+   <div class="row"><button class="btn primary sm" type="button" data-act="tab" data-tab="${s.tab}">Ir a ${TABS.find(x=>x[0]===s.tab)[1]}</button>${askBtn(`Compará ${s.name} con Calypso para una entrevista: qué tienen en común y qué cambia.`,'Compararlo con Calypso usando la IA')}</div>`
+   :`<div class="row"><button class="btn sm" type="button" data-act="sys" data-id2="${s.id}">Ver detalle de ${s.name}</button></div>`}
+ </article>`;}).join('')}</div>
+ <section class="card stack"><h3>Mismo concepto, distinto nombre</h3><p class="small muted">Si entendés el concepto, cambiar de sistema es aprender vocabulario. Esta tabla te sirve para traducir en la entrevista.</p>
+  <div class="tbl"><table><thead><tr><th>Concepto</th><th>En Calypso</th><th>Cómo lo vas a escuchar en otros</th></tr></thead><tbody>${TERMS.map(t=>`<tr><td>${t[0]}</td><td class="mono">${t[1]}</td><td>${t[2]}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">En bancos de Argentina y la región también vas a cruzarte con cores bancarios regionales como Bantotal, Topaz o Cobis. Calypso o Murex se conectan a ellos para mandarles asientos y pagos.</p></section>`;}
+function vIA(){const on=!!ai.s,iv=ai.mode==='interview';
+ const sugs=iv?[]:['¿Qué diferencia hay entre Calypso y Murex?','Explicame el asiento de un forward cuando se valúa','¿Qué es una SDI y por qué frena la operación?','¿Qué hace el Accounting Engine?','Analizá el estado actual del simulador'];
+ return `<div class="head"><div><span class="eyebrow">Asistente</span><h2>Preguntale o hacé una entrevista de práctica</h2>
+  <p>Usa la IA de Claude con la cuenta de quien abre la página, sin costo extra. Si esta vista no tiene acceso, responde con explicaciones guardadas y un banco de preguntas de entrevista.</p></div></div>
+ <section class="card stack">
+  <div class="row" style="justify-content:space-between"><div class="seg" role="group" aria-label="Modo"><button type="button" data-act="ai-mode" data-m="ask" aria-pressed="${!iv}">Preguntar</button><button type="button" data-act="ai-mode" data-m="interview" aria-pressed="${iv}">Simular entrevista</button></div>
+   <span class="status-ai"><i class="dot ${!ai.ready?'':on?'on':'off'}"></i>${!ai.ready?'Conectando con la IA…':on?'IA de Claude conectada':esc(ai.offlineWhy||'Modo sin conexión')+' Respuestas guardadas.'}</span></div>
+  ${sugs.length?`<div class="sugs">${sugs.map(q=>`<button class="fbtn" type="button" data-act="ai-sug" data-q="${esc(q)}">${q}</button>`).join('')}</div>`:''}
+  ${iv&&!ai.msgs.length?`<div class="note">Diego, líder técnico de un equipo Calypso, te hace una pregunta por vez. Respondé como en la entrevista real y te devuelve qué estuvo bien, qué mejorar y una respuesta fuerte.</div><div class="row"><button class="btn primary" type="button" data-act="ai-start">Empezar la entrevista</button></div>`:''}
+  <div class="chat" id="chat" aria-live="polite">${ai.msgs.filter(m=>!m.hidden).map((m,i,arr)=>`<div class="msg ${m.role}">${m.role==='assistant'?`<small>${esc(m.src||'')}</small>`:''}<span ${ai.busy&&i===arr.length-1&&m.role==='assistant'?'id="ai-live"':''}>${esc(m.text)}</span></div>`).join('')}</div>
+  <form class="stack" data-form="ai"><label class="small muted" for="ai-in">${iv?'Tu respuesta':'Tu pregunta'}</label><textarea id="ai-in" placeholder="${iv?'Respondé como en la entrevista…':'Por ejemplo: ¿qué es el devengado?'}">${esc(ui.aiDraft||'')}</textarea>
+   <div class="row"><button class="btn primary" type="submit" ${ai.busy?'disabled':''}>${iv?'Enviar mi respuesta':'Enviar pregunta'}</button>${ai.busy&&ai.ctrl?`<button class="btn" type="button" data-act="ai-stop">Cortar la respuesta</button>`:''}${ai.msgs.length?`<button class="btn ghost" type="button" data-act="ai-clear">Borrar la conversación</button>`:''}<span class="small muted">Ctrl + Enter también envía.</span></div></form>
+ </section>`;}
 function renderTour(){const el=$('tour');if(ui.tour==null){el.hidden=true;return;}const i=ui.tour,s=TOUR[i];el.hidden=false;const done=ui.tourDone[i];
  el.innerHTML=`<div class="row" style="justify-content:space-between"><span class="eyebrow">Recorrido guiado · paso ${i+1} de ${TOUR.length}</span><button class="link" type="button" data-act="tour-close">Cerrar el recorrido</button></div>
  <div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h3>${s.title}</h3><p>${s.text}</p>
@@ -806,6 +1121,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'next':if(advanceNext())toast(`Se avanzó hasta el ${fd(addDays(st.date,-1))} y se liquidaron sus pagos.`);render();break;
   case 'task':{const f={net:taskNetting,settle:taskSettle,mature:taskMaturity,mtm:taskMTM}[b.dataset.t];st.lastTask={t:b.dataset.t,lines:f()};toast(st.lastTask.lines.length?'Tarea hecha. El resultado quedó debajo del botón.':'Hoy no había nada para hacer en esta tarea.');render();break;}
   case 'noop':break;
+  case 'act':ui.act=ui.act===b.dataset.id2?null:b.dataset.id2;render();$('act-'+b.dataset.id2)?.scrollIntoView({block:'nearest'});break;
+  case 'sys':ui.sys=b.dataset.id2;render();break;
+  case 'cat':ui.cat=b.dataset.c;render();break;
+  case 'scen-go':{const tr=runScenario(b.dataset.id2);ui.sel=tr[tr.length-1].id;toast(`Simulado: ${SCEN.find(x=>x.id===b.dataset.id2).title}. Abrí la operación para ver sus pagos y asientos.`);go('operaciones');break;}
+  case 'ask':askAI(b.dataset.q);break;
+  case 'ai-sug':aiSend(b.dataset.q);break;
+  case 'ai-mode':if(ai.busy)break;ai.mode=b.dataset.m;ai.msgs=[];ai.qi=0;render();break;
+  case 'ai-start':aiSend('Empezá la entrevista con la primera pregunta.',true);break;
+  case 'ai-stop':ai.ctrl?.abort();break;
+  case 'ai-clear':if(ai.busy)break;ai.msgs=[];ai.qi=0;render();break;
   case 'shock':shock();render();break;
   case 'unshock':unshock();render();break;
   case 'reset-sample':seed();ui.sel=null;ui.tourIds={};ui.tourDone={};toast('Volviste a los datos de ejemplo.');render();break;
@@ -817,6 +1142,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'tour-next':tourGo(Math.min(TOUR.length-1,ui.tour+1));break;
  }});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act]')){e.preventDefault();e.target.click();}});
+function submitAI(){const t=$('ai-in');if(!t||ai.busy)return;const v=t.value;if(!v.trim())return;ui.aiDraft='';aiSend(v);}
+document.addEventListener('submit',e=>{if(e.target.dataset.form==='ai'){e.preventDefault();submitAI();}});
+document.addEventListener('keydown',e=>{if(e.target.id==='ai-in'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submitAI();}});
+document.addEventListener('input',e=>{if(e.target.id==='ai-in'){ui.aiDraft=e.target.value;return;}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.f;if(!k)return;ui.form[k]=k==='le'?e.target.value:Number(e.target.value);updatePreview();});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==ui.tab){ui.tab=h;render();}});
 
