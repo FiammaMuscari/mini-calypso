@@ -25,7 +25,9 @@ Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una
 
 ## Cómo correrlo
 
-Requiere un **JDK 11 o superior**. En Windows:
+**Sin instalar nada:** abrí [`simulador/index.html`](simulador/index.html) en el navegador. Es una versión interactiva en JavaScript con la misma lógica, con recorrido guiado y explicaciones en cada pantalla.
+
+Para la versión Java hace falta un **JDK 11 o superior**. En Windows:
 
 ```powershell
 winget install EclipseAdoptium.Temurin.21.JDK
