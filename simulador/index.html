@@ -115,6 +115,7 @@ tr:last-child td{border-bottom:0}
 td.r,th.r{text-align:right}
 tbody tr.click{cursor:pointer}
 tbody tr.click:hover td{background:var(--sunk)}
+tbody tr.click td:last-child::after{content:"›";float:right;margin-left:8px;color:var(--accent);font-weight:700}
 tbody tr.sel td{background:var(--accent-soft)}
 .pay{color:var(--bad)} .rec{color:var(--good)}
 
@@ -312,39 +313,39 @@ const STATUS_TXT={
 const ACTION_TXT={
  VERIFY:['Verificar','Corre los controles. Si pasa, arma pagos y confirmación.'],
  CONFIRM:['Registrar que el cliente confirmó','El cliente aceptó las condiciones que le mandamos.'],
- CANCEL:['Cancelar','Anula la operación y sus pagos pendientes.']
+ CANCEL:['Cancelar la operación','Anula la operación y sus pagos pendientes.']
 };
 const SCEN=[
- {id:'importador-forward',le:'IMPORTADORA_DEL_SUR',mod:'forward',title:'Cobertura de importación',
+ {id:'importador-forward',cta:'Cargar seguro de cambio USD 50.000',le:'IMPORTADORA_DEL_SUR',mod:'forward',title:'Cobertura de importación',
   need:'Tiene que pagarle USD 50.000 a un proveedor en 90 días y le preocupa que suba el dólar.',
   sol:'Seguro de cambio: compra USD 50.000 a 90 días a un precio fijado hoy.',
   lesson:'El dólar a 90 días es más caro que el de hoy porque el peso paga más tasa que el dólar. El cliente paga esa diferencia a cambio de saber exactamente cuánto le va a costar.',
   build:()=>[fxProduct(true,50000,90)]},
- {id:'importador-spot',le:'IMPORTADORA_DEL_SUR',mod:'spot',title:'Pago a proveedor del exterior',
+ {id:'importador-spot',cta:'Comprar USD 10.000 hoy',le:'IMPORTADORA_DEL_SUR',mod:'spot',title:'Pago a proveedor del exterior',
   need:'Tiene que pagar hoy una factura de USD 10.000.',sol:'Compra de USD 10.000 con liquidación T+2.',
   lesson:'Cuando llega la fecha, el banco le manda los dólares al proveedor por SWIFT: el sistema genera un mensaje MT103.',
   build:()=>[fxProduct(true,10000,2)]},
- {id:'exportador-forward',le:'EXPORTADORA_PATAGONIA',mod:'forward',title:'Cobertura de exportación',
+ {id:'exportador-forward',cta:'Cargar venta futura USD 80.000',le:'EXPORTADORA_PATAGONIA',mod:'forward',title:'Cobertura de exportación',
   need:'Va a cobrar USD 80.000 de una exportación en 60 días y quiere asegurarse el precio.',sol:'Seguro de cambio: vende USD 80.000 a 60 días.',
   lesson:'Supera el tope de USD 75.000, así que queda en PENDING hasta que un supervisor la apruebe (control de cuatro ojos).',
   build:()=>[fxProduct(false,80000,60)]},
- {id:'netting',le:'EXPORTADORA_PATAGONIA',mod:'spot',title:'Cobro y pago el mismo día',
+ {id:'netting',cta:'Cargar las dos operaciones',le:'EXPORTADORA_PATAGONIA',mod:'spot',title:'Cobro y pago el mismo día',
   need:'El mismo día vende USD 30.000 que cobró y compra USD 12.000 para pagar un insumo.',sol:'Dos operaciones spot a T+2.',
   lesson:'En el cierre, el netting junta los pagos del mismo cliente, moneda y fecha: en vez de cuatro transferencias se mueven dos netas.',
   build:()=>[fxProduct(false,30000,2),fxProduct(true,12000,2)]},
- {id:'plazo-fijo',le:'PANADERIA_LA_ESPIGA',mod:'td',title:'Colocar el excedente de caja',
+ {id:'plazo-fijo',cta:'Constituir plazo fijo ARS 20 M',le:'PANADERIA_LA_ESPIGA',mod:'td',title:'Colocar el excedente de caja',
   need:'Le sobran ARS 20.000.000 este mes y quiere que le rindan.',sol:'Plazo fijo a 30 días al 30% anual.',
   lesson:'No usa límite de crédito porque el que debe es el banco. El banco paga 30% y presta a 32%: esa diferencia es su ganancia.',
   build:()=>[tdProduct(20000000,0.30,30)]},
- {id:'prestamo',le:'TALLER_METALURGICO',mod:'loan',title:'Préstamo para una máquina',
+ {id:'prestamo',cta:'Otorgar préstamo ARS 60 M',le:'TALLER_METALURGICO',mod:'loan',title:'Préstamo para una máquina',
   need:'Necesita ARS 60.000.000 y quiere pagarlo en 6 cuotas.',sol:'Préstamo a 6 cuotas mensuales al 45% anual, sistema alemán.',
   lesson:'Genera 13 transferencias: el desembolso y capital más interés de cada cuota. El netting junta capital e interés de cada mes en un solo cobro.',
   build:()=>[loanProduct(60000000,0.45,6)]},
- {id:'prestamo-excede',le:'TALLER_METALURGICO',mod:'loan',title:'Segundo préstamo',
+ {id:'prestamo-excede',cta:'Pedir préstamo ARS 80 M',le:'TALLER_METALURGICO',mod:'loan',title:'Segundo préstamo',
   need:'Pide otro préstamo de ARS 80.000.000 a 12 cuotas.',sol:'Préstamo a 12 cuotas al 45% anual.',
   lesson:'Choca con dos reglas: supera el tope de aprobación y no le alcanza el límite de crédito. Riesgo puede ampliar el límite o el comercial ofrecer un monto menor.',
   build:()=>[loanProduct(80000000,0.45,12)]},
- {id:'sin-sdi',le:'CAFE_EL_PUERTO',mod:'spot',title:'Primera compra de dólares',
+ {id:'sin-sdi',cta:'Intentar comprar USD 5.000',le:'CAFE_EL_PUERTO',mod:'spot',title:'Primera compra de dólares',
   need:'Quiere comprar USD 5.000 para importar una máquina de café.',sol:'Compra de USD 5.000 a T+2.',
   lesson:'El banco no tiene registrada ninguna cuenta en dólares del café (SDI), así que no sabría a dónde mandar la plata. Back office la carga y se vuelve a verificar.',
   build:()=>[fxProduct(true,5000,2)]}
@@ -505,7 +506,7 @@ function taskMaturity(){const lines=[];
 function taskMTM(){let tot=0,k=0;st.trades.forEach(t=>{if(LIVE.includes(t.status)){t.npv=npv(t);tot+=t.npv;k++;}});
  const line=`Valuó ${k} operaciones vivas. Valor de la cartera para el banco: ARS ${n0(tot)}`;log('task','MarkToMarketTask',line);return [line];}
 function eodOnce(){const d=st.date;const lines=[...taskNetting(),...taskSettle(),...taskMaturity()];st.date=addDays(st.date,1);return {date:d,lines};}
-function runDays(n){const from=st.date,days=[];for(let i=0;i<n;i++){const r=eodOnce();if(r.lines.length)days.push(r);}
+function runDays(n){st.lastTask=null;const from=st.date,days=[];for(let i=0;i<n;i++){const r=eodOnce();if(r.lines.length)days.push(r);}
  const mtm=taskMTM();log('task',`Cierre del día: ${fds(from)} → ${fds(st.date)}`,`${n} ${n===1?'día':'días'} procesados.`);
  st.lastEod={from,to:st.date,n,days,mtm};}
 function nextPayDate(){const ds=st.transfers.filter(x=>x.status==='PENDIENTE').map(x=>x.date).sort();return ds.find(d=>d>st.date)||ds[0]||null;}
@@ -533,20 +534,20 @@ function seed(){fresh();runScenario('plazo-fijo');runScenario('prestamo');runSce
 /* ====================== Recorrido guiado ====================== */
 const TOUR=[
  {tab:'inicio',target:'flow',title:'Qué es esto',text:'Es una simulación del sistema con el que un banco registra cada operación con un cliente y la sigue hasta que se paga y se contabiliza. Cada operación pasa por estas seis etapas. Tocá cualquiera para leer qué pasa ahí.'},
- {tab:'clientes',target:'le-IMPORTADORA_DEL_SUR',title:'Un cliente con un problema',text:'Importadora del Sur tiene que pagar USD 50.000 en 90 días. Si el dólar sube, pierde plata. El banco le ofrece un seguro de cambio.',doLabel:'Cargar el seguro de cambio',
+ {tab:'clientes',target:'le-IMPORTADORA_DEL_SUR',title:'Un cliente con un problema',text:'Importadora del Sur tiene que pagar USD 50.000 en 90 días. Si el dólar sube, pierde plata. El banco le ofrece un seguro de cambio.',doLabel:'Cargar seguro de cambio USD 50.000',
   do(){ui.tourIds.fwd=runScenario('importador-forward')[0].id;},done:'Listo: se cargó y se verificó. El siguiente paso te muestra la operación.'},
  {tab:'operaciones',sel:()=>ui.tourIds.fwd,target:'detail',title:'Pasó los controles',text:'Quedó en VERIFIED: tenía datos de pago, no superaba el tope de aprobación y le alcanzaba el límite. Bajá un poco: el sistema ya armó solo las transferencias y la confirmación para el cliente.'},
- {tab:'clientes',target:'le-EXPORTADORA_PATAGONIA',title:'Un monto grande',text:'Exportadora Patagonia quiere vender USD 80.000 a 60 días. Supera el tope de USD 75.000, así que el sistema la va a frenar.',doLabel:'Cargar la operación',
+ {tab:'clientes',target:'le-EXPORTADORA_PATAGONIA',title:'Un monto grande',text:'Exportadora Patagonia quiere vender USD 80.000 a 60 días. Supera el tope de USD 75.000, así que el sistema la va a frenar.',doLabel:'Cargar la venta de USD 80.000',
   do(){ui.tourIds.exp=runScenario('exportador-forward')[0].id;},done:'Quedó en PENDING, como esperábamos.'},
- {tab:'operaciones',sel:()=>ui.tourIds.exp,target:'detail',title:'Aprobá como supervisor',text:'El sistema explica por qué no avanzó. Un supervisor, que es otra persona, la aprueba y se vuelve a verificar.',doLabel:'Aprobar y verificar',
+ {tab:'operaciones',sel:()=>ui.tourIds.exp,target:'detail',title:'Aprobá como supervisor',text:'El sistema explica por qué no avanzó. Un supervisor, que es otra persona, la aprueba y se vuelve a verificar.',doLabel:'Aprobar como supervisor y verificar',
   do(){fixApprove(ui.tourIds.exp);},done:'Aprobada y verificada.'},
- {tab:'clientes',target:'le-CAFE_EL_PUERTO',title:'Un cliente sin datos de pago',text:'Café El Puerto quiere comprar USD 5.000 por primera vez, pero el banco no tiene registrada ninguna cuenta en dólares suya.',doLabel:'Intentar la compra',
+ {tab:'clientes',target:'le-CAFE_EL_PUERTO',title:'Un cliente sin datos de pago',text:'Café El Puerto quiere comprar USD 5.000 por primera vez, pero el banco no tiene registrada ninguna cuenta en dólares suya.',doLabel:'Intentar comprar USD 5.000',
   do(){ui.tourIds.cafe=runScenario('sin-sdi')[0].id;},done:'La regla CheckSDI la frenó.'},
  {tab:'operaciones',sel:()=>ui.tourIds.cafe,target:'detail',title:'Back office carga la SDI',text:'SDI quiere decir instrucciones de pago: a qué cuenta pagarle al cliente y de cuál cobrarle. Back office la carga y se vuelve a verificar.',doLabel:'Cargar SDI y verificar',
   do(){fixSdi('CAFE_EL_PUERTO','USD',ui.tourIds.cafe);},done:'Ahora sí: VERIFIED.'},
  {tab:'cierre',target:'eod-actions',title:'Cierre del día',text:'Cada noche corren tareas automáticas. Al llegar la fecha de pago, la liquidación mueve la plata, se manda el MT103 por SWIFT y se registra el asiento contable.',doLabel:'Avanzar hasta el próximo pago',
   do(){advanceNext();},done:'Mirá el resultado del cierre: pagos liquidados y mensajes enviados.'},
- {tab:'cierre',target:'market',title:'¿Y si se devalúa el peso?',text:'Probá una devaluación del 10%. Los seguros de cambio cambian de valor para el banco y los préstamos en pesos pesan menos en dólares contra el límite.',doLabel:'Devaluar 10%',
+ {tab:'cierre',target:'market',title:'¿Y si se devalúa el peso?',text:'Probá una devaluación del 10%. Los seguros de cambio cambian de valor para el banco y los préstamos en pesos pesan menos en dólares contra el límite.',doLabel:'Devaluar el peso 10%',
   do(){shock();},done:'Pasá a Riesgo para ver el efecto.'},
  {tab:'riesgo',target:'risk',title:'Recorrido terminado',text:'Ya viste el ciclo completo. Ahora podés cargar tus propias operaciones en "Nueva operación" o tocar cualquier operación para ver su detalle.'}
 ];
@@ -578,7 +579,7 @@ function vInicio(){const s=STAGES[ui.stage];
   </div>
   <div class="card flat stack">
    <span class="eyebrow">Cómo usar esta demo</span>
-   <div class="kv"><dt>1</dt><dd>Elegí un cliente y tocá <b>Simular</b> en alguno de sus casos.</dd><dt>2</dt><dd>Abrí la operación y mirá qué controles pasó y qué pagos generó.</dd><dt>3</dt><dd>En <b>Cierre del día</b>, avanzá el tiempo para ver cómo se paga.</dd><dt>4</dt><dd>En <b>Nueva operación</b>, cargá la tuya y mirá los números en vivo.</dd></div>
+   <div class="kv"><dt>1</dt><dd>En <b>Clientes</b>, tocá el botón de alguno de sus casos (por ejemplo, <b>Cargar seguro de cambio USD 50.000</b>).</dd><dt>2</dt><dd>Abrí la operación y mirá qué controles pasó y qué pagos generó.</dd><dt>3</dt><dd>En <b>Cierre del día</b>, avanzá el tiempo para ver cómo se paga.</dd><dt>4</dt><dd>En <b>Nueva operación</b>, cargá la tuya y mirá los números en vivo.</dd></div>
    ${st.example?`<p class="note">Arranca con tres operaciones de ejemplo ya cargadas. Todos los datos son ficticios.</p>`:''}
   </div>
  </section>
@@ -589,7 +590,7 @@ function vInicio(){const s=STAGES[ui.stage];
   <div class="explain sunk">
    <div class="stack"><h3>${ui.stage+1}. ${s.name}</h3><p>${s.text}</p>
     <dl class="kv"><dt>Quién</dt><dd>${s.who}</dd><dt>En Calypso</dt><dd class="mono small">${s.calypso}</dd></dl></div>
-   <button class="btn primary" type="button" data-act="tab" data-tab="${s.tab}">Verlo en la demo</button>
+   <button class="btn primary" type="button" data-act="tab" data-tab="${s.tab}">Ir a la pantalla ${TABS.find(x=>x[0]===s.tab)[1]}</button>
   </div>
  </section>
 
@@ -598,7 +599,7 @@ function vInicio(){const s=STAGES[ui.stage];
   <div class="grid g4">${Object.entries(GUIDE).map(([k,g])=>`
    <article class="card prod"><span class="tag">${g.calypso}</span><h3>${g.name}</h3><p class="small"><b>Para qué:</b> ${g.para}</p>
     <ol>${g.como.map(c=>`<li>${c}</li>`).join('')}</ol><p class="small muted">${g.riesgo}</p>
-    <div class="foot"><button class="btn sm" type="button" data-act="try-mod" data-mod="${k}">Probar con números</button></div></article>`).join('')}</div>
+    <div class="foot"><button class="btn sm" type="button" data-act="try-mod" data-mod="${k}">${{spot:'Calcular una compra de dólares',forward:'Calcular un seguro de cambio',td:'Calcular un plazo fijo',loan:'Calcular un préstamo'}[k]}</button></div></article>`).join('')}</div>
  </section>
 
  <section class="stack">
@@ -610,19 +611,19 @@ function vInicio(){const s=STAGES[ui.stage];
 function meter(u,l){const p=l?u/l:0;return `<div class="meter ${p>1?'hot':p>.8?'mid':''}"><i style="width:${Math.min(100,p*100).toFixed(1)}%"></i></div>`;}
 function resultCard(){if(!ui.scen)return '';const s=SCEN.find(x=>x.id===ui.scen.id);const bad=ui.scen.results.some(r=>tradeById(r.id)?.status==='PENDING');
  return `<section class="card stack result ${bad?'bad':''}" id="result">
-  <div class="head"><div><span class="eyebrow">Resultado de la simulación · ${esc(le(s.le).name)}</span><h2>${s.title}</h2></div><button class="btn sm ghost" type="button" data-act="close-result">Cerrar</button></div>
-  ${ui.scen.results.map(r=>{const t=tradeById(r.id);return `<div class="sunk stack"><div class="row" style="justify-content:space-between"><div class="row"><b>Trade ${t.id}</b>${chip(t.status)}<span class="muted small">${pname(t.product)} · ${mainAmount(t.product)}</span></div><button class="btn sm primary" type="button" data-act="open" data-id="${t.id}">Ver la operación</button></div>
+  <div class="head"><div><span class="eyebrow">Resultado de la simulación · ${esc(le(s.le).name)}</span><h2>${s.title}</h2></div><button class="btn sm ghost" type="button" data-act="close-result">Ocultar este resultado</button></div>
+  ${ui.scen.results.map(r=>{const t=tradeById(r.id);return `<div class="sunk stack"><div class="row" style="justify-content:space-between"><div class="row"><b>Trade ${t.id}</b>${chip(t.status)}<span class="muted small">${pname(t.product)} · ${mainAmount(t.product)}</span></div><button class="btn sm primary" type="button" data-act="open" data-id="${t.id}">Ver el detalle del trade ${t.id}</button></div>
    ${t.status==='PENDING'&&t.errors.length?errorsBlock(t):`<p class="small">${t.status==='VERIFIED'?'Pasó todos los controles y ya generó sus pagos y la confirmación.':esc(STATUS_TXT[t.status]||'')}</p>`}</div>`;}).join('')}
   <p class="lesson"><b>Qué muestra este caso:</b> ${s.lesson}</p></section>`;}
 function vClientes(){
- return `<div class="head"><div><h2>Clientes pyme del banco</h2><p>Cada cliente tiene un límite de crédito (lo máximo que el banco acepta arriesgar con él) e instrucciones de pago por moneda (SDI). Tocá <b>Simular</b> para ver cómo el banco le resuelve una necesidad típica.</p></div></div>
+ return `<div class="head"><div><h2>Clientes pyme del banco</h2><p>Cada cliente tiene un límite de crédito (lo máximo que el banco acepta arriesgar con él) e instrucciones de pago por moneda (SDI). Tocá el botón de cada caso para ver cómo el banco le resuelve una necesidad típica.</p></div></div>
  ${resultCard()}
  <div class="grid g2">${st.les.map(l=>{const u=used(l.code);const scen=SCEN.filter(s=>s.le===l.code);
   return `<article class="card client" id="le-${l.code}">
    <div class="who"><div class="avatar">${l.ini}</div><div class="stack" style="gap:2px"><h3>${l.name}</h3><p class="small muted">${l.rubro}</p></div></div>
    <div class="stack" style="gap:6px"><div class="row small" style="justify-content:space-between"><span class="muted">Límite de crédito usado</span><span class="num">USD ${n0(u)} de ${n0(l.limit)}</span></div>${meter(u,l.limit)}</div>
    <div class="row small"><span class="muted">Datos de pago (SDI):</span>${['ARS','USD'].map(c=>st.sdis.has(l.code+'|'+c)?chip('ok',c+' cargada'):chip('bad',c+' sin cargar')).join('')}</div>
-   <div class="scen">${scen.map(s=>`<div class="scen-item"><div class="stack" style="gap:2px"><b class="small">${s.title}</b><p>${s.need}</p><p><span class="mono" style="color:var(--accent)">${GUIDE[s.mod].calypso}</span> · ${s.sol}</p></div><button class="btn sm primary" type="button" data-act="scen" data-id="${s.id}">Simular</button></div>`).join('')}</div>
+   <div class="scen">${scen.map(s=>`<div class="scen-item"><div class="stack" style="gap:2px"><b class="small">${s.title}</b><p>${s.need}</p><p><span class="mono" style="color:var(--accent)">${GUIDE[s.mod].calypso}</span> · ${s.sol}</p></div><button class="btn sm primary" type="button" data-act="scen" data-id="${s.id}">${s.cta}</button></div>`).join('')}</div>
   </article>`;}).join('')}</div>`;}
 
 function formProduct(){const f=ui.form;
@@ -646,7 +647,7 @@ function vOperar(){const f=ui.form;const g=GUIDE[f.mod];
    <div class="field"><label for="f-le">Cliente</label><select id="f-le" data-f="le">${st.les.map(l=>`<option value="${l.code}" ${f.le===l.code?'selected':''}>${l.name}</option>`).join('')}</select></div>
    <div class="field"><span class="lbl">Modalidad</span><div class="mods">${Object.entries(GUIDE).map(([k,x])=>`<button type="button" class="mod" data-act="mod" data-mod="${k}" aria-pressed="${f.mod===k}"><b>${x.name}</b><span>${x.short}</span></button>`).join('')}</div></div>
    ${fields}
-   <div class="row"><button class="btn primary" type="button" data-act="book" data-verify="1" id="b-book">Cargar y verificar</button><button class="btn" type="button" data-act="book" data-verify="0" id="b-new">Solo cargar (queda PENDING)</button></div>
+   <div class="row"><button class="btn primary" type="button" data-act="book" data-verify="1" id="b-book">Cargar y verificar la operación</button><button class="btn" type="button" data-act="book" data-verify="0" id="b-new">Solo cargarla, sin verificar</button></div>
    <div class="sunk stack small"><b>${g.name} <span class="mono muted">· ${g.calypso}</span></b><p><b>Para qué la usa una pyme:</b> ${g.para}</p><ol style="margin:0;padding-left:18px">${g.como.map(c=>`<li>${c}</li>`).join('')}</ol></div>
   </section>
   <section class="stack" id="preview"></section>
@@ -688,7 +689,7 @@ function vOperaciones(){
  if(!st.trades.length)return `<div class="card empty"><h2>Todavía no hay operaciones</h2><p>Simulá un caso desde Clientes o cargá una en Nueva operación.</p><div class="row"><button class="btn primary" type="button" data-act="tab" data-tab="clientes">Ir a Clientes</button><button class="btn" type="button" data-act="tab" data-tab="operar">Nueva operación</button></div></div>`;
  if(!tradeById(ui.sel))ui.sel=st.trades[st.trades.length-1].id;
  const rows=[...st.trades].reverse().map(t=>`<tr class="click ${t.id===ui.sel?'sel':''}" data-act="sel" data-id="${t.id}" tabindex="0"><td class="num">${t.id}</td><td>${esc(le(t.le).name)}<div class="small muted">${pname(t.product)}</div></td><td class="r num">${mainAmount(t.product)}</td><td>${chip(t.status)}</td></tr>`).join('');
- return `<div class="head"><div><h2>Operaciones</h2><p>La lista de trades del book <span class="mono">${BOOK}</span>, como la ve back office. Tocá una para ver su ciclo de vida completo.</p></div></div>
+ return `<div class="head"><div><h2>Operaciones</h2><p>La lista de trades del book <span class="mono">${BOOK}</span>, como la ve back office. Tocá una fila de la lista para ver a la derecha su ciclo de vida completo.</p></div></div>
  <div class="split wide"><div class="tbl"><table><thead><tr><th>Trade</th><th>Cliente y producto</th><th class="r">Monto</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div>
  ${detail(tradeById(ui.sel))}</div>`;}
 function detail(t){const p=t.product;const flows=cashflows(p);
@@ -730,19 +731,19 @@ function detail(t){const p=t.product;const flows=cashflows(p);
 
 function vCierre(){const due=st.transfers.filter(x=>x.status==='PENDIENTE'&&x.date<=st.date);const pend=st.transfers.filter(x=>x.status==='PENDIENTE').sort((a,b)=>a.date<b.date?-1:1);
  const tot=st.trades.filter(t=>LIVE.includes(t.status)).reduce((a,t)=>a+npv(t),0);const nx=nextPayDate();const e=st.lastEod;
- const tasks=[['NettingTask','Netting','Junta los pagos del mismo cliente, moneda y fecha en uno solo. Menos transferencias, menos costo y menos riesgo.','net'],
-  ['SettlementTask','Liquidación','Marca como pagadas las transferencias que vencen hoy, genera el asiento contable y, si el banco paga, el mensaje MT103 o la transferencia local.','settle'],
-  ['MaturityTask','Vencimientos','Da por terminadas (MATURED) las operaciones que ya pagaron todo.','mature'],
-  ['MarkToMarketTask','Valuación','Calcula cuánto vale hoy cada operación con los precios del mercado. Riesgo y contabilidad lo usan al día siguiente.','mtm']];
+ const tasks=[['NettingTask','Netting','Junta los pagos del mismo cliente, moneda y fecha en uno solo. Menos transferencias, menos costo y menos riesgo.','net','Netear los pagos pendientes'],
+  ['SettlementTask','Liquidación','Marca como pagadas las transferencias que vencen hoy, genera el asiento contable y, si el banco paga, el mensaje MT103 o la transferencia local.','settle','Liquidar los pagos de hoy'],
+  ['MaturityTask','Vencimientos','Da por terminadas (MATURED) las operaciones que ya pagaron todo.','mature','Cerrar operaciones terminadas'],
+  ['MarkToMarketTask','Valuación','Calcula cuánto vale hoy cada operación con los precios del mercado. Riesgo y contabilidad lo usan al día siguiente.','mtm','Valuar la cartera ahora']];
  return `<div class="head"><div><h2>Cierre del día</h2><p>Cada noche el banco corre tareas programadas (Scheduled Tasks) que mueven la plata y actualizan la cartera. Acá controlás el tiempo: cerrá el día y mirá qué pasó.</p></div></div>
  <div class="split">
   <section class="card stack" style="gap:16px" id="eod-actions">
    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">Hoy</span><div class="big">${fd(st.date)}</div></div>
     <div class="row small"><span>${chip(due.length?'PENDIENTE':'ok',`${due.length} pagos vencen hoy`)}</span><span>${chip('plain',`${pend.length} pendientes`)}</span></div></div>
-   <div class="row"><button class="btn primary" type="button" data-act="eod" data-n="1">Cerrar el día</button>
+   <div class="row"><button class="btn primary" type="button" data-act="eod" data-n="1">Cerrar hoy y pasar a mañana</button>
     <button class="btn" type="button" data-act="next" ${nx?'':'disabled'}>Avanzar hasta el próximo pago${nx?` (${fds(nx)})`:''}</button>
-    <button class="btn" type="button" data-act="eod" data-n="30">Avanzar 30 días</button></div>
-   <p class="small muted">"Cerrar el día" corre las cuatro tareas de abajo, en orden, y pasa a mañana.</p>
+    <button class="btn" type="button" data-act="eod" data-n="30">Cerrar 30 días seguidos</button></div>
+   <p class="small muted">Cada cierre corre las cuatro tareas de abajo, en orden, y pasa al día siguiente. El resultado aparece acá abajo.</p>
    ${e?`<div class="sunk stack"><b>Último cierre: del ${fds(e.from)} al ${fds(e.to)} (${e.n} ${e.n===1?'día':'días'})</b>
     ${e.days.length?e.days.map(d=>`<div class="stack" style="gap:3px"><span class="eyebrow">${fd(d.date)}</span>${d.lines.map(l=>`<span class="small">${esc(l)}</span>`).join('')}</div>`).join(''):'<span class="small muted">No hubo pagos ni vencimientos en esos días.</span>'}
     <span class="small"><b>Valuación:</b> ${esc(e.mtm[0])}</span></div>`:''}
@@ -755,9 +756,9 @@ function vCierre(){const due=st.transfers.filter(x=>x.status==='PENDIENTE'&&x.da
   </section>
  </div>
  <section class="stack"><h3>Las tareas, en el orden en que corren</h3>
-  <div class="grid g4">${tasks.map((x,i)=>`<article class="card task"><span class="n">Paso ${i+1}</span><h3>${x[1]}</h3><code>${x[0]}</code><p class="small">${x[2]}</p><div><button class="btn sm" type="button" data-act="task" data-t="${x[3]}">Correr solo esta</button></div></article>`).join('')}</div></section>
- <section class="stack"><h3>Próximos pagos</h3>
-  ${pend.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th>#</th><th>Cliente</th><th>Concepto</th><th class="r">Monto</th></tr></thead><tbody>${pend.slice(0,12).map(x=>`<tr class="click" data-act="${x.tradeId?'open':'noop'}" data-id="${x.tradeId||''}"><td class="num">${fds(x.date)}</td><td class="num">${x.id}</td><td>${esc(le(x.le).name)}</td><td>${x.label}</td><td class="r num ${x.dir==='PAY'?'pay':'rec'}">${x.dir==='PAY'?'−':'+'}${money(x.ccy,x.amount)}</td></tr>`).join('')}</tbody></table></div>${pend.length>12?`<p class="small muted">Y ${pend.length-12} más.</p>`:''}`:'<p class="muted">No hay pagos pendientes.</p>'}
+  <div class="grid g4">${tasks.map((x,i)=>`<article class="card task"><span class="n">Paso ${i+1}</span><h3>${x[1]}</h3><code>${x[0]}</code><p class="small">${x[2]}</p><div><button class="btn sm" type="button" data-act="task" data-t="${x[3]}">${x[4]}</button></div>${st.lastTask&&st.lastTask.t===x[3]?`<p class="small done-msg">${st.lastTask.lines.length?st.lastTask.lines.map(esc).join('<br>'):'Hoy no había nada para hacer en esta tarea.'}</p>`:''}</article>`).join('')}</div></section>
+ <section class="stack"><h3>Próximos pagos</h3><p class="small muted">Tocá un pago para abrir la operación que lo generó.</p>
+  ${pend.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th>#</th><th>Cliente</th><th>Concepto</th><th class="r">Monto</th></tr></thead><tbody>${pend.slice(0,12).map(x=>{const tid=x.tradeId||txById(x.children[0]).tradeId;const kids=x.children?[...new Set(x.children.map(c=>txById(c).tradeId))]:[];return `<tr class="click" data-act="open" data-id="${tid}" tabindex="0" title="Abrir el trade ${tid}"><td class="num">${fds(x.date)}</td><td class="num">${x.id}</td><td>${esc(le(x.le).name)}</td><td>${x.label}${kids.length?`<div class="small muted">De ${kids.length>1?'los trades':'el trade'} ${kids.join(' y ')}</div>`:''}</td><td class="r num ${x.dir==='PAY'?'pay':'rec'}">${x.dir==='PAY'?'−':'+'}${money(x.ccy,x.amount)}</td></tr>`;}).join('')}</tbody></table></div>${pend.length>12?`<p class="small muted">Y ${pend.length-12} más.</p>`:''}`:'<p class="muted">No hay pagos pendientes.</p>'}
  </section>`;}
 
 function vRiesgo(){const live=st.trades.filter(t=>LIVE.includes(t.status));const tot=live.reduce((a,t)=>a+npv(t),0);
@@ -766,19 +767,19 @@ function vRiesgo(){const live=st.trades.filter(t=>LIVE.includes(t.status));const
   <div class="tbl"><table><thead><tr><th>Cliente</th><th style="width:34%">Uso</th><th class="r">Usado</th><th class="r">Límite</th><th>Estado</th></tr></thead><tbody>
   ${st.les.map(l=>{const u=used(l.code),p=u/l.limit;return `<tr><td>${esc(l.name)}</td><td>${meter(u,l.limit)}</td><td class="r num">USD ${n0(u)}</td><td class="r num">USD ${n0(l.limit)}</td><td>${p>1?chip('bad','excedido'):p>.8?chip('PENDING','cerca del límite'):chip('ok','ok')}</td></tr>`;}).join('')}</tbody></table></div></section>
  <section class="card stack"><h3>Valor de la cartera (NPV)</h3><p class="small muted">Cuánto vale hoy cada operación para el banco: lo que va a cobrar menos lo que va a pagar, traído a valor de hoy con las tasas del mercado. Con dólar a $ ${n0(st.spot)}. Un plazo fijo da negativo porque el banco ya recibió la plata y ahora la debe; un préstamo da positivo porque el banco ya la prestó y la va a cobrar.</p>
-  ${live.length?`<div class="tbl"><table><thead><tr><th>Trade</th><th>Cliente</th><th>Producto</th><th class="r">NPV en ARS</th></tr></thead><tbody>${live.map(t=>{const v=npv(t);return `<tr class="click" data-act="open" data-id="${t.id}"><td class="num">${t.id}</td><td>${esc(le(t.le).name)}</td><td>${pname(t.product)}</td><td class="r num ${v<0?'pay':''}">${n0(v)}</td></tr>`;}).join('')}<tr><td colspan="3"><b>Total</b></td><td class="r num"><b>${n0(tot)}</b></td></tr></tbody></table></div>`:'<p class="muted">No hay operaciones vivas.</p>'}</section>`;}
+  ${live.length?`<p class="small muted">Tocá una fila para abrir la operación.</p><div class="tbl"><table><thead><tr><th>Trade</th><th>Cliente</th><th>Producto</th><th class="r">NPV en ARS</th></tr></thead><tbody>${live.map(t=>{const v=npv(t);return `<tr class="click" data-act="open" data-id="${t.id}"><td class="num">${t.id}</td><td>${esc(le(t.le).name)}</td><td>${pname(t.product)}</td><td class="r num ${v<0?'pay':''}">${n0(v)}</td></tr>`;}).join('')}<tr><td colspan="3"><b>Total</b></td><td class="r num"><b>${n0(tot)}</b></td></tr></tbody></table></div>`:'<p class="muted">No hay operaciones vivas.</p>'}</section>`;}
 
 function vActividad(){const K={trade:['VERIFIED','Trade'],rule:['PENDING','Regla'],transfer:['plain','Transferencia'],message:['plain','Mensaje'],task:['CONFIRMED','Tarea'],refdata:['plain','Datos'],market:['PENDING','Mercado']};
  return `<div class="head"><div><h2>Actividad</h2><p>En Calypso cada cambio publica un evento (PSEvent) en el Event Server. Los engines están suscriptos y reaccionan. Este registro es lo que mira soporte cuando algo falla.</p></div></div>
  <section class="card"><div class="timeline">${[...st.log].reverse().slice(0,150).map(l=>`<div class="ev"><span class="num small">${fds(l.date)}</span><span>${chip(K[l.kind][0],K[l.kind][1])}</span><div><b class="small">${esc(l.title)}</b><p class="small muted">${esc(l.detail)}</p></div></div>`).join('')}</div></section>`;}
 
 function renderTour(){const el=$('tour');if(ui.tour==null){el.hidden=true;return;}const i=ui.tour,s=TOUR[i];el.hidden=false;const done=ui.tourDone[i];
- el.innerHTML=`<div class="row" style="justify-content:space-between"><span class="eyebrow">Recorrido guiado · paso ${i+1} de ${TOUR.length}</span><button class="link" type="button" data-act="tour-close">Cerrar</button></div>
+ el.innerHTML=`<div class="row" style="justify-content:space-between"><span class="eyebrow">Recorrido guiado · paso ${i+1} de ${TOUR.length}</span><button class="link" type="button" data-act="tour-close">Cerrar el recorrido</button></div>
  <div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h3>${s.title}</h3><p>${s.text}</p>
  ${done&&s.done?`<p class="done-msg">${s.done}</p>`:''}
- <div class="row">${i>0?`<button class="btn sm ghost" type="button" data-act="tour-prev">Anterior</button>`:''}
+ <div class="row">${i>0?`<button class="btn sm ghost" type="button" data-act="tour-prev">Paso anterior</button>`:''}
  ${s.do&&!done?`<button class="btn sm primary" type="button" data-act="tour-do">${s.doLabel}</button>`:''}
- ${i<TOUR.length-1?`<button class="btn sm ${s.do&&!done?'':'primary'}" type="button" data-act="tour-next">${s.do&&!done?'Saltar':'Siguiente'}</button>`:`<button class="btn sm primary" type="button" data-act="tour-close">Terminar</button>`}</div>`;
+ ${i<TOUR.length-1?`<button class="btn sm ${s.do&&!done?'':'primary'}" type="button" data-act="tour-next">${s.do&&!done?'Saltar este paso':'Siguiente paso'}</button>`:`<button class="btn sm primary" type="button" data-act="tour-close">Terminar el recorrido</button>`}</div>`;
  const tg=$(s.target);if(tg){tg.classList.add('spot');const r=tg.getBoundingClientRect();if(r.top<80||r.top>innerHeight*.6)tg.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3800);}
 
@@ -803,7 +804,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    taskMTM();toast(msg);ui.sel=t.id;go('operaciones');break;}
   case 'eod':runDays(+b.dataset.n);toast(`Cierre hecho. Hoy es ${fd(st.date)}.`);render();break;
   case 'next':if(advanceNext())toast(`Se avanzó hasta el ${fd(addDays(st.date,-1))} y se liquidaron sus pagos.`);render();break;
-  case 'task':{const f={net:taskNetting,settle:taskSettle,mature:taskMaturity,mtm:taskMTM}[b.dataset.t];const l=f();toast(l.length?l[0]+(l.length>1?` (y ${l.length-1} más)`:''):'No había nada para hacer hoy.');render();break;}
+  case 'task':{const f={net:taskNetting,settle:taskSettle,mature:taskMaturity,mtm:taskMTM}[b.dataset.t];st.lastTask={t:b.dataset.t,lines:f()};toast(st.lastTask.lines.length?'Tarea hecha. El resultado quedó debajo del botón.':'Hoy no había nada para hacer en esta tarea.');render();break;}
+  case 'noop':break;
   case 'shock':shock();render();break;
   case 'unshock':unshock();render();break;
   case 'reset-sample':seed();ui.sel=null;ui.tourIds={};ui.tourDone={};toast('Volviste a los datos de ejemplo.');render();break;
