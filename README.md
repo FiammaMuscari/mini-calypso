@@ -1,10 +1,12 @@
 # mini-calypso
 
-Proyecto demo en **Java 17 + Maven**, sin frameworks, que imita el **modelo de arquitectura y de extensión** de una plataforma de Capital Markets como Calypso:
+Proyecto demo en **Java 17 + Maven** que imita el **modelo de arquitectura y de extensión** de una plataforma de Capital Markets como Calypso. Tiene tres módulos:
 
-- un **core** (lo que entregaría el proveedor), y
-- un módulo **custom** con las customizaciones del banco, que **depende del core y no lo modifica**, y
-- un módulo **api** con Spring Boot que expone la plataforma por REST y sirve la web. Es la única capa que usa un framework.
+- **core**: la plataforma, lo que entregaría el proveedor. Java puro, sin frameworks.
+- **custom**: las customizaciones del banco. **Depende del core y no lo modifica**. También Java puro.
+- **api**: Spring Boot. Expone la plataforma por REST y sirve la web. Es la única capa que usa un framework.
+
+Demo publicada: https://mini-calypso.onrender.com
 
 > Proyecto original de estudio. **No es Calypso** ni está afiliado a Calypso o a Nasdaq, y no usa su código ni su documentación, que son propietarios. Banco, clientes, bonos y montos son ficticios.
 
@@ -62,7 +64,13 @@ ACCOUNTING:BondAccruedInterest -> customx.accounting.BondAccruedInterestAccounti
 SCHEDULING:TradeCsvReport      -> customx.scheduling.TradeCsvReportTask                (del banco)
 ```
 
-Cada push corre en GitHub Actions: tests de los dos módulos, la demo, y guarda el CSV generado como artefacto.
+Cada push corre en GitHub Actions:
+- compila y corre los tests de los tres módulos;
+- corre la demo por consola;
+- levanta la app y la prueba en un navegador real, con capturas de pantalla;
+- construye la imagen Docker.
+
+Render publica automáticamente cada cambio en `main`.
 
 ---
 
@@ -325,9 +333,9 @@ El módulo [`api`](api/src/main/java/minicalypso/api) usa Spring Boot solo como 
 Es una **demo pública con datos ficticios y sin login**, protegida con:
 - validación de cada dato (listas cerradas, patrones y rangos);
 - errores en formato estándar sin detalles internos;
-- headers de seguridad: CSP estricta sin scripts en línea, sin iframes, `nosniff`;
+- headers de seguridad: CSP estricta sin scripts en línea, sin iframes, `nosniff` y HSTS (siempre HTTPS);
 - POST solo en JSON y del mismo origen, con un tamaño máximo;
-- límite de pedidos por IP;
+- límite de pedidos por IP, tomando la IP que agrega el proxy, que el cliente no puede falsificar;
 - máximo de operaciones: al llegar, el ambiente se reinicia solo.
 
 La web es HTML, CSS y JavaScript sin librerías, servida por la misma aplicación. Inserta los datos siempre como texto, nunca como HTML.
@@ -344,7 +352,7 @@ En el plan gratuito el servicio se duerme sin uso: el primer pedido puede tardar
 
 ## Tests
 
-JUnit 5. 50 tests en total, más una prueba en un navegador real en CI.
+JUnit 5. 52 tests en total, más una prueba en un navegador real en CI.
 
 - **core** (29):
   - workflow: ciclo completo, acciones no permitidas, reglas que rechazan sin guardar, todos los motivos juntos;
@@ -359,13 +367,15 @@ JUnit 5. 50 tests en total, más una prueba en un navegador real en CI.
   - interés corrido (100.000 × 5% × 146 días / 365 = 2.000);
   - CSV y escape de campos;
   - la demo completa.
-- **api** (11):
+- **api** (13):
+  - arranque con operaciones de ejemplo y su historia (liquidaciones, cancelación, corrección);
   - ciclo completo por HTTP y regla de límites del banco;
   - cierre del día y vista de arquitectura;
   - validaciones y errores;
   - headers de seguridad;
   - POST de otro sitio y pedidos gigantes;
-  - límite de pedidos por IP.
+  - límite de pedidos por IP, incluido el intento de saltearlo con IPs inventadas;
+  - HSTS en respuestas por HTTPS.
 - **Navegador (CI):** levanta la app, recorre todas las pantallas, carga una operación que frena el límite, cierra el día y falla si hay errores de JavaScript.
 
 ---
