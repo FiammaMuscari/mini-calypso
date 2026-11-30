@@ -18,8 +18,7 @@ Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una
 8. [Tests](#tests)
 9. [Ejercicios para practicar](#ejercicios-para-practicar)
 10. [SQL equivalente](#sql-equivalente)
-11. [Cómo contarlo en una entrevista](#cómo-contarlo-en-una-entrevista)
-12. [Glosario](#glosario)
+11. [Glosario](#glosario)
 
 ---
 
@@ -29,7 +28,7 @@ Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una
 
 - **Contabilidad:** 13 actos económicos (plazo fijo, devengado, préstamo, previsión, spot, forward, MTM, netting, revaluación, contraasiento) con su asiento de debe y haber, el objeto que lo genera en Calypso y el balance de sumas y saldos de la demo.
 - **Sistemas:** los 10 sistemas financieros más usados (Calypso, Murex, Summit, Kondor, Loan IQ, Front Arena, Openlink, Wallstreet, SimCorp, Temenos) y una tabla de equivalencias de conceptos.
-- **IA:** asistente para preguntar y simular una entrevista técnica. Publicado como artifact de Claude usa la IA de la cuenta de quien lo abre; abierto como archivo suelto responde con explicaciones guardadas.
+- **IA:** asistente que explica conceptos y analiza el estado del simulador. Publicado como artifact de Claude usa la IA de la cuenta de quien lo abre; abierto como archivo suelto responde con explicaciones guardadas.
 
 Para la versión Java hace falta un **JDK 11 o superior**. En Windows:
 
@@ -226,7 +225,7 @@ El orden importa. Si la liquidación corriera antes que el netting, se pagarían
 
 ## Ejercicios para practicar
 
-Son típicos de entrevista o de los primeros días en un proyecto Calypso:
+Son típicos de los primeros días en un proyecto Calypso:
 
 1. **Regla nueva:** `CheckSettleDateTradeRule`, que rechace VERIFY si la fecha de liquidación cae sábado o domingo.
 2. **Regla con update:** al verificar, poner la keyword `RiskBucket` = `ALTO` si el uso del límite supera el 80%.
@@ -282,17 +281,6 @@ WHERE status = 'PENDING'
 GROUP BY counterparty, currency, value_date
 HAVING COUNT(*) > 1;
 ```
-
----
-
-## Cómo contarlo en una entrevista
-
-> "Para entender la arquitectura de Calypso armé una simulación en Java: trades con productos y cashflows, un workflow configurable con reglas `check` y `update`, comunicación por eventos entre engines de transfers, mensajes y contabilidad, y scheduled tasks para el cierre diario con valuación, netting y liquidación. Lo apliqué a casos de pymes: coberturas de importación y exportación, plazos fijos y préstamos con límite de crédito. Tiene 42 tests y un dashboard web."
-
-Puntos para destacar:
-- Entendés **por qué** se separan producto, pricer y workflow, no solo cómo.
-- Sabés dónde se programa en un proyecto real: **reglas de workflow, scheduled tasks, engines y reportes**.
-- Conocés la parte de negocio: por qué un importador compra un forward, qué es una SDI, para qué sirve el netting.
 
 ---
 
