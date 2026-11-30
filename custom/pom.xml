@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>ar.minicalypso</groupId>
+        <artifactId>mini-calypso-parent</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>mini-calypso-custom</artifactId>
+    <name>mini-calypso custom</name>
+    <description>Customizaciones del banco (paquete customx). Depende del core y no lo modifica.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>ar.minicalypso</groupId>
+            <artifactId>mini-calypso-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>customx.DemoMain</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
