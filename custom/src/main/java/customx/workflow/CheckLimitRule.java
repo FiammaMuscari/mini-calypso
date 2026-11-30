@@ -1,5 +1,6 @@
 package customx.workflow;
 
+import minicalypso.core.domain.Money;
 import minicalypso.core.domain.Trade;
 import minicalypso.core.workflow.RuleContext;
 import minicalypso.core.workflow.WorkflowRule;
@@ -35,7 +36,7 @@ public class CheckLimitRule implements WorkflowRule {
             return false;
         }
         BigDecimal current = ctx.services().trades().verifiedCashExposure(trade.getCounterparty(), ccy, trade.getId());
-        BigDecimal total = current.add(trade.cashAmount());
+        BigDecimal total = Money.round(current.add(trade.cashAmount()));
         if (total.compareTo(limit) > 0) {
             messages.add("CheckLimit: la exposicion con " + trade.getCounterparty() + " en " + ccy + " quedaria en "
                     + total.toPlainString() + " y el limite es " + limit.toPlainString());
