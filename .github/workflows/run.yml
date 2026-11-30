@@ -23,3 +23,27 @@ jobs:
         with:
           name: reportes-de-tests
           path: target/surefire-reports/
+      - name: Arrancar la app y guardar las pantallas
+        env:
+          MC_PASS_ADMIN: clave-admin-ci-123
+          MC_PASS_OPERADOR: clave-operador-ci-123
+        run: |
+          java -jar target/mini-calypso.jar --server.port=8090 > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8090/login && break; sleep 1; done
+          mkdir -p pantallas/css
+          curl -s http://127.0.0.1:8090/login > pantallas/login.html
+          curl -s http://127.0.0.1:8090/css/app.css > pantallas/css/app.css
+          J=$(mktemp)
+          TOKEN=$(curl -s -c $J http://127.0.0.1:8090/login | grep -o 'name="_csrf" value="[^"]*"' | sed 's/.*value="//; s/"$//')
+          curl -s -b $J -c $J -o /dev/null --data-urlencode "username=admin" --data-urlencode "password=$MC_PASS_ADMIN" --data-urlencode "_csrf=$TOKEN" http://127.0.0.1:8090/login
+          for p in "" operaciones clientes backoffice contabilidad reportes auditoria; do
+            curl -s -b $J "http://127.0.0.1:8090/$p" > "pantallas/${p:-inicio}.html"
+          done
+          grep -c "Mesa Pyme" pantallas/inicio.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pantallas
+          path: |
+            pantallas/
+            app.log
