@@ -19,6 +19,8 @@ jobs:
         run: bash run.sh
       - name: Snapshot del dashboard
         run: bash run.sh --snapshot snapshot/index.html
+      - name: Seguridad HTTP del dashboard
+        run: bash scripts/http-security-check.sh
       - uses: actions/upload-artifact@v4
         with:
           name: dashboard-snapshot
