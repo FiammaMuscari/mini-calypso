@@ -99,6 +99,27 @@ tbody tr.click:hover td { background: var(--sunk); }
 .s-core { background: var(--sunk); color: var(--muted); }
 
 .detail { border-left: 3px solid var(--accent); }
+
+/* recorrido de una operacion */
+.ico { width: 1.2em; height: 1.2em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pipe { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pstage { appearance: none; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px; position: relative; text-align: center; }
+.pstage::after { content: ""; position: absolute; top: 33px; left: calc(50% + 30px); width: calc(100% - 60px); height: 2px; background: var(--line); }
+.pstage:last-child::after { display: none; }
+.dotc { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); border: 2px solid var(--line); font-size: 1.25rem; color: var(--muted); position: relative; z-index: 1; transition: background .15s, border-color .15s; }
+.pstage:hover .dotc { border-color: var(--accent); color: var(--accent); }
+.pstage[aria-pressed="true"] .dotc { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.bd { position: absolute; top: -7px; right: -9px; min-width: 21px; height: 21px; border-radius: 99px; background: var(--ink); color: var(--bg); font: 600 .68rem/21px Consolas, monospace; padding: 0 5px; }
+.pstage b { font: 600 .82rem/1.2 "Segoe UI", system-ui, sans-serif; }
+.pinfo { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: var(--sunk); border-radius: 6px; padding: 12px 14px; }
+.pinfo-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 420px; }
+.pinfo-text p { max-width: 80ch; }
+.s-calypso { color: var(--accent); }
+@media (max-width: 760px) {
+  .pipe { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; }
+  .pstage:nth-child(3)::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dotc { transition: none; } }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; counter-reset: step; }
 .step { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: var(--sunk); }
 .step b { display: block; margin-bottom: 2px; }

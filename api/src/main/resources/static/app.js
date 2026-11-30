@@ -131,8 +131,76 @@ function actionButtons(t) {
 
 // ---------- pantallas ----------
 
+// ---------- recorrido de una operacion ----------
+
+const ICON_PATHS = {
+  clientes: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 19v-1a4 4 0 0 0-3-3.9M15.5 3.2a3.5 3.5 0 0 1 0 6.6',
+  operar: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
+  cierre: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  contable: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 8h6',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+};
+
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', ICON_PATHS[name]);
+  svg.append(path);
+  return svg;
+}
+
+/** Las seis etapas, con contadores reales del backend. */
+function stages(d) {
+  return [
+    { name: 'El cliente pide', icon: 'clientes', count: d.ref.counterparties.length, who: 'Oficial de cuenta',
+      calypso: 'LegalEntity', tab: '#operaciones', go: 'Cargar una operación',
+      text: 'La pyme le cuenta su necesidad al banco: pagar un proveedor en dólares, cobrar una exportación, invertir en un bono. Cada cliente es una contraparte registrada en los datos de referencia.' },
+    { name: 'Se carga la operación', icon: 'operar', count: d.status.trades, who: 'Front office (la mesa)',
+      calypso: 'Trade + Product · NEW', tab: '#operaciones', go: 'Ver operaciones',
+      text: 'Se registra un trade con producto, contraparte, libro, cantidad, precio y fechas. La acción NEW corre las reglas de alta y, si pasan, queda en PENDING. Todavía no mueve plata.' },
+    { name: 'Se controla', icon: 'check', count: d.status.pending, who: 'Back office',
+      calypso: 'Workflow · VERIFY · CheckLimit', tab: '#operaciones', go: 'Ver pendientes',
+      text: 'Al verificar corren las reglas del workflow. CheckLimit es la regla del banco que reemplaza a la del core: si la exposición con el cliente supera el límite, el trade queda en PENDING con el motivo.' },
+    { name: 'Se arman los pagos', icon: 'send', count: d.status.pendingTransfers, who: 'Back office',
+      calypso: 'TransferEngine · Transfer', tab: '#backoffice', go: 'Ver transferencias',
+      text: 'Cuando el trade pasa a VERIFIED se publica un evento. El TransferEngine lo escucha y genera solo las transferencias de efectivo y de títulos con su fecha valor.' },
+    { name: 'Cierre del día', icon: 'cierre', count: d.config.scheduledTasks.length, who: 'Operaciones',
+      calypso: 'ScheduledTask · ' + d.config.scheduledTasks.join(', '), tab: '#backoffice', go: 'Ir al cierre',
+      text: 'Cada noche corren las tareas configuradas: se liquidan los pagos del día, se calculan las posiciones y se genera el reporte CSV del banco. Después la fecha del sistema pasa al día hábil siguiente.' },
+    { name: 'Contabilidad', icon: 'contable', count: d.status.postings, who: 'Contabilidad',
+      calypso: 'AccountingEngine · Posting', tab: '#contabilidad', go: 'Ver asientos',
+      text: 'Cada evento pasa por las reglas contables: la del core registra el compromiso y la liquidación; la del banco agrega el interés corrido de los bonos. Un trade cancelado no se borra: se revierte.' },
+  ];
+}
+
+function journeyCard(d) {
+  const list = stages(d);
+  const i = Math.min(state.stage || 0, list.length - 1);
+  const s = list[i];
+  const card = el('section', { class: 'card', id: 'flow' },
+    el('h2', { text: 'El recorrido de una operación' }),
+    el('div', { class: 'pipe' }, list.map((x, n) => el('button', {
+      type: 'button', class: 'pstage', 'aria-pressed': String(n === i),
+      onclick: () => { state.stage = n; card.replaceWith(journeyCard(d)); },
+    }, el('span', { class: 'dotc' }, icon(x.icon), el('span', { class: 'bd', text: String(x.count) })), el('b', { text: x.name })))),
+    el('div', { class: 'pinfo' },
+      el('div', { class: 'pinfo-text' },
+        el('div', { class: 'row' }, el('b', { text: (i + 1) + '. ' + s.name }), el('span', { class: 'chip', text: s.who }),
+          el('span', { class: 'chip s-calypso', text: s.calypso })),
+        el('p', { class: 'small', text: s.text })),
+      el('a', { class: 'btn primary sm', href: s.tab }, s.go, icon('arrow'))));
+  return card;
+}
+
 async function inicio(status) {
-  const trades = await api('/trades');
+  const [trades, ref, config] = await Promise.all([api('/trades'), state.ref ? state.ref : api('/reference'), api('/config')]);
+  state.ref = ref;
   const pending = trades.filter((t) => t.status === 'PENDING');
   return [
     head('Resumen del día · ' + date(status.valDate), 'Book Pymes',
@@ -144,14 +212,7 @@ async function inicio(status) {
       tile(status.pendingTransfers, 'Pagos por liquidar', '#backoffice'),
       tile(status.postings, 'Asientos', '#contabilidad'),
       tile(status.events, 'Eventos publicados', '#eventos')),
-    el('section', { class: 'card' },
-      el('h2', { text: 'El recorrido de una operación' }),
-      el('div', { class: 'steps' },
-        step('Se carga', 'Acción NEW: el trade queda PENDING si pasan las reglas de alta.'),
-        step('Se controla', 'Acción VERIFY: corre CheckLimit, la regla del banco que reemplaza a la del core.'),
-        step('Se arman los pagos', 'El TransferEngine escucha el evento y genera transferencias de efectivo y títulos.'),
-        step('Se contabiliza', 'El AccountingEngine aplica las reglas contables, incluida la del banco (interés corrido).'),
-        step('Cierre del día', 'Tareas programadas: liquidación, posiciones y el reporte CSV del banco.'))),
+    journeyCard({ status, ref, config }),
     el('section', { class: 'card' },
       el('h2', { text: 'Pendientes de control' }),
       table(['Trade', 'Producto', 'Contraparte', 'Importe >', ''], pending.map((t) => el('tr', null,
@@ -162,10 +223,6 @@ async function inicio(status) {
 
 function tile(value, label, href, warn) {
   return el('a', { class: 'tile' + (warn ? ' warn' : ''), href }, el('b', { text: String(value) }), el('span', { text: label }));
-}
-
-function step(title, text) {
-  return el('div', { class: 'step' }, el('b', { text: title }), el('span', { class: 'small muted', text }));
 }
 
 async function operaciones() {
