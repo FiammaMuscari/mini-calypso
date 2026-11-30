@@ -56,10 +56,17 @@ class ApiTest {
     @Test
     void startsWithExampleOperations() throws Exception {
         mvc.perform(get("/api/status")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.trades").value(4))
-                .andExpect(jsonPath("$.verified").value(2))
-                .andExpect(jsonPath("$.pending").value(2))
+                .andExpect(jsonPath("$.trades").value(13))
+                .andExpect(jsonPath("$.verified").value(9))
+                .andExpect(jsonPath("$.pending").value(3))
+                .andExpect(jsonPath("$.pendingTransfers", greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.engines[0]").value("TransferEngine"));
+        // hay historia: transferencias ya liquidadas, una operacion cancelada y una corregida
+        mvc.perform(get("/api/transfers")).andExpect(jsonPath("$[*].status").value(hasItem("SETTLED")));
+        mvc.perform(get("/api/trades"))
+                .andExpect(jsonPath("$[*].status").value(hasItem("CANCELED")))
+                .andExpect(jsonPath("$[?(@.counterparty == 'TALLER_METALURGICO')].version").value(hasItem(4)));
+        mvc.perform(get("/api/postings")).andExpect(jsonPath("$[*].rule").value(hasItem("BondAccruedInterest")));
     }
 
     @Test
@@ -151,5 +158,7 @@ class ApiTest {
                 BookService.businessDay(java.time.LocalDate.of(2026, 11, 28)));
         org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2026, 12, 7),
                 BookService.addBusinessDays(java.time.LocalDate.of(2026, 12, 3), 2));
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2026, 11, 26),
+                BookService.addBusinessDays(java.time.LocalDate.of(2026, 11, 30), -2));
     }
 }

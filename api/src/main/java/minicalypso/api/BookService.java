@@ -246,24 +246,64 @@ public class BookService {
         throw new IllegalArgumentException("Producto invalido");
     }
 
+    /**
+     * Operaciones de ejemplo, para que la demo arranque con historia:
+     * dos dias atras se cargan y verifican operaciones que liquidan ayer, se
+     * corren los cierres (transferencias liquidadas y asientos de banco) y
+     * despues se cargan las del dia en distintos estados.
+     */
     private void seedExamples() {
-        Bond bond = platform.services().reference().bonds().get(0);
+        LocalDate today = valDate;
+        Bond tesoro = bond("AR0000000001");
+        Bond provincia = bond("AR0000000002");
+        Bond energia = bond("AR0000000003");
+
+        // ---- hace dos dias habiles: operaciones que ya se liquidaron ----
+        valDate = addBusinessDays(today, -2);
+        LocalDate d0 = valDate;
+        LocalDate settleOld = addBusinessDays(d0, 1);
+        verify(seed(tesoro, "BANCO_CORRESPONSAL", "TESORERIA", Direction.BUY, "100000", "98.50", d0, settleOld));
+        verify(seed(FXSpot.parse("USD/ARS"), "IMPORTADORA_DEL_SUR", "PYMES", Direction.BUY, "120000", "1445", d0, settleOld));
+        verify(seed(FXSpot.parse("USD/ARS"), "EXPORTADORA_PATAGONIA", "PYMES", Direction.SELL, "80000", "1440", d0, settleOld));
+        verify(seed(provincia, "BANCO_CORRESPONSAL", "TESORERIA", Direction.BUY, "50000000", "101.20", d0, settleOld));
+        long wrong = seed(FXSpot.parse("EUR/ARS"), "AGRO_PAMPA", "PYMES", Direction.BUY, "30000", "1575", d0, settleOld);
+        platform.apply(wrong, Action.CANCEL); // cargada por error: se cancela
+        endOfDay();
+        endOfDay(); // liquida lo de hace dos dias y deja la fecha en hoy
+
+        // ---- hoy ----
         LocalDate settle = addBusinessDays(valDate, 2);
-        Trade b = new Trade(bond, "BANCO_CORRESPONSAL", "TESORERIA", Direction.BUY, new BigDecimal("100000"),
-                new BigDecimal("98.50"), valDate, settle);
-        long bondId = platform.enter(b).trade().getId();
-        platform.apply(bondId, Action.VERIFY);
-        Trade fx = new Trade(FXSpot.parse("USD/ARS"), "IMPORTADORA_DEL_SUR", "PYMES", Direction.BUY,
-                new BigDecimal("250000"), new BigDecimal("1450"), valDate, settle);
-        long fxId = platform.enter(fx).trade().getId();
-        platform.apply(fxId, Action.VERIFY);
-        Trade big = new Trade(FXSpot.parse("USD/ARS"), "IMPORTADORA_DEL_SUR", "PYMES", Direction.BUY,
-                new BigDecimal("600000"), new BigDecimal("1450"), valDate, settle);
-        long bigId = platform.enter(big).trade().getId();
-        platform.apply(bigId, Action.VERIFY); // la frena CheckLimit: queda PENDING para mostrar el rechazo
-        Trade exp = new Trade(FXSpot.parse("USD/ARS"), "EXPORTADORA_PATAGONIA", "PYMES", Direction.SELL,
-                new BigDecimal("80000"), new BigDecimal("1445"), valDate, settle);
-        platform.enter(exp);
+        verify(seed(tesoro, "BANCO_CORRESPONSAL", "TESORERIA", Direction.SELL, "20000", "99.10", valDate, settle));
+        verify(seed(energia, "BANCO_CORRESPONSAL", "TESORERIA", Direction.BUY, "250000", "97.75", valDate, settle));
+        verify(seed(FXSpot.parse("USD/ARS"), "IMPORTADORA_DEL_SUR", "PYMES", Direction.BUY, "250000", "1450", valDate, settle));
+        verify(seed(FXSpot.parse("EUR/USD"), "EXPORTADORA_PATAGONIA", "PYMES", Direction.BUY, "50000", "1.09", valDate, settle));
+        long amended = seed(FXSpot.parse("USD/ARS"), "TALLER_METALURGICO", "PYMES", Direction.BUY, "50000", "1450", valDate, settle);
+        verify(amended);
+        platform.amend(amended, new BigDecimal("60000"), new BigDecimal("1452"), settle); // se corrige el monto
+        verify(amended);
+        // la frena CheckLimit (exposicion del importador): queda PENDING para mostrar el rechazo
+        verify(seed(FXSpot.parse("USD/ARS"), "IMPORTADORA_DEL_SUR", "PYMES", Direction.BUY, "400000", "1450", valDate, settle));
+        seed(FXSpot.parse("USD/ARS"), "EXPORTADORA_PATAGONIA", "PYMES", Direction.SELL, "80000", "1445", valDate, settle);
+        seed(provincia, "PANADERIA_LA_ESPIGA", "PYMES", Direction.SELL, "2000000", "100.50", valDate, settle);
+    }
+
+    private long seed(Product product, String cpty, String book, Direction dir, String quantity, String price,
+                      LocalDate tradeDate, LocalDate settleDate) {
+        WorkflowResult r = platform.enter(new Trade(product, cpty, book, dir, new BigDecimal(quantity),
+                new BigDecimal(price), tradeDate, settleDate));
+        if (!r.accepted()) {
+            throw new IllegalStateException("Operacion de ejemplo rechazada: " + r.messages());
+        }
+        return r.trade().getId();
+    }
+
+    private void verify(long id) {
+        platform.apply(id, Action.VERIFY);
+    }
+
+    private Bond bond(String isin) {
+        return platform.services().reference().findBond(isin)
+                .orElseThrow(() -> new IllegalStateException("Falta el bono " + isin + " en refdata.sql"));
     }
 
     static LocalDate businessDay(LocalDate d) {
@@ -274,13 +314,15 @@ public class BookService {
         return x;
     }
 
+    /** Suma (o resta, con dias negativos) dias habiles, salteando sabados y domingos. */
     static LocalDate addBusinessDays(LocalDate d, int days) {
         LocalDate x = d;
-        int added = 0;
-        while (added < days) {
-            x = x.plusDays(1);
+        int step = days < 0 ? -1 : 1;
+        int moved = 0;
+        while (moved < Math.abs(days)) {
+            x = x.plusDays(step);
             if (x.getDayOfWeek() != DayOfWeek.SATURDAY && x.getDayOfWeek() != DayOfWeek.SUNDAY) {
-                added++;
+                moved++;
             }
         }
         return x;
