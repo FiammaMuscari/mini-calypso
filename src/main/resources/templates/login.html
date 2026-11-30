@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingreso · Mini Calypso</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login">
+<form th:action="@{/login}" method="post" class="card loginbox" autocomplete="off">
+    <span class="logo">MC</span>
+    <h1>Mini Calypso · Mesa Pyme</h1>
+    <div th:if="${param.error}" class="flash bad">Usuario o clave incorrectos.</div>
+    <div th:if="${param.salir}" class="flash ok">Cerraste la sesión.</div>
+    <label for="username">Usuario</label>
+    <input id="username" name="username" required maxlength="20" autocapitalize="none" autofocus>
+    <label for="password">Clave</label>
+    <input id="password" name="password" type="password" required maxlength="128">
+    <button class="btn primary" type="submit">Ingresar</button>
+    <small class="muted">Usuarios: operador, backoffice, supervisora, admin. Las claves se configuran con variables de entorno.</small>
+</form>
+</body>
+</html>

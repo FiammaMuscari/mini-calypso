@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Back office')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="wrap">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div class="head"><div><span class="eyebrow">Scheduled tasks · EOD</span><h1>Back office y cierre del día</h1></div></div>
+
+    <div class="grid2">
+        <section class="card" sec:authorize="hasAnyRole('BACKOFFICE','ADMIN')">
+            <h2>Cierre del día</h2>
+            <p class="small muted">Valuación, netting, liquidación y vencimientos, en ese orden. Después pasa al día siguiente.</p>
+            <div class="row">
+                <form th:action="@{/acciones/cierre}" method="post"><input type="hidden" name="dias" value="1"><button class="btn primary" type="submit">Cerrar el día</button></form>
+                <form th:action="@{/acciones/cierre}" method="post"><input type="hidden" name="dias" value="7"><button class="btn" type="submit">+7 días</button></form>
+                <form th:action="@{/acciones/cierre}" method="post"><input type="hidden" name="dias" value="30"><button class="btn" type="submit">+30 días</button></form>
+            </div>
+            <h3>Tareas sueltas</h3>
+            <ul class="tasks">
+                <li th:each="info, it : ${d.taskInfo()}">
+                    <form th:action="@{/acciones/tarea}" method="post">
+                        <input type="hidden" name="nombre" th:value="${d.tasks()[it.index]}">
+                        <button class="btn sm" type="submit" th:text="${d.tasks()[it.index]}"></button>
+                    </form>
+                    <span class="small muted" th:text="${#strings.substringAfter(info, ':')}"></span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="card" sec:authorize="hasRole('ADMIN')">
+            <h2>Mercado y ambiente</h2>
+            <div class="row">
+                <form th:action="@{/acciones/estres}" method="post"><input type="hidden" name="pct" value="10"><button class="btn warn" type="submit">Escenario de estrés: dólar +10%</button></form>
+                <form th:action="@{/acciones/estres}" method="post"><input type="hidden" name="pct" value="-5"><button class="btn" type="submit">Dólar −5%</button></form>
+            </div>
+            <div class="row">
+                <form th:action="@{/acciones/demo}" method="post"><button class="btn" type="submit">Correr un mes de operaciones</button></form>
+                <form th:action="@{/acciones/reiniciar}" method="post"><button class="btn danger" type="submit">Reiniciar ambiente</button></form>
+            </div>
+        </section>
+    </div>
+
+    <section class="card">
+        <h2>Transferencias (BOTransfer)</h2>
+        <div class="tbl scroll">
+            <table>
+                <thead><tr><th>Id</th><th>Trade</th><th>Cliente</th><th>Sentido</th><th>Tipo</th><th class="r">Importe</th><th>Fecha valor</th><th>Método</th><th>Estado</th></tr></thead>
+                <tbody>
+                <tr th:each="x : ${d.transfers()}">
+                    <td class="num" th:text="${x.id()}"></td>
+                    <td class="num" th:text="${x.tradeId()}"></td>
+                    <td th:text="${x.counterparty()}"></td>
+                    <td th:text="${x.direction() == 'PAY'} ? 'Paga' : 'Cobra'" th:classappend="${x.direction() == 'PAY'} ? 'neg' : 'pos'"></td>
+                    <td class="mono" th:text="${x.type()}"></td>
+                    <td class="r num" th:text="${x.currency()} + ' ' + ${#numbers.formatDecimal(x.amount(), 1, 'POINT', 2, 'COMMA')}"></td>
+                    <td class="num" th:text="${#temporals.format(x.valueDate(), 'dd/MM/yyyy')}"></td>
+                    <td class="small" th:text="${x.method()}"></td>
+                    <td><span th:replace="~{fragments :: chip(${x.status()})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Mensajes (BOMessage)</h2>
+        <div class="tbl scroll">
+            <table>
+                <thead><tr><th>Id</th><th>Tipo</th><th>Trade</th><th>Destino</th><th>Estado</th><th>Contenido</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${d.messages()}">
+                    <td class="num" th:text="${m.id()}"></td>
+                    <td class="mono" th:text="${m.type()}"></td>
+                    <td class="num" th:text="${m.tradeId()}"></td>
+                    <td class="small" th:text="${m.receiver()}"></td>
+                    <td><span th:replace="~{fragments :: chip(${m.status()})}"></span></td>
+                    <td class="small mono" th:text="${m.body()}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
