@@ -42,8 +42,8 @@ check "$(code -b "$JAR" -d "csrf=$CSRF&$(head -c 20000 /dev/zero | tr '\0' 'a')=
 curl -s -o /dev/null -b "$JAR" -d "csrf=$CSRF" "$BASE/reset"
 check "$(curl -s -b "$JAR" "$BASE/" | grep -c 'no tiene permiso para esta accion')" 1 "el operador no puede reiniciar (rol)"
 
-curl -s -o /dev/null -b "$JAR" -d "csrf=$CSRF&days=999" "$BASE/eod"
-check "$(curl -s -b "$JAR" "$BASE/" | grep -c 'Dato invalido')" 1 "un dato fuera de rango se rechaza"
+curl -s -o /dev/null -b "$JAR" -d "csrf=$CSRF&id=../../etc/passwd" "$BASE/scenario"
+check "$(curl -s -b "$JAR" "$BASE/" | grep -c 'Dato invalido')" 1 "un dato invalido se rechaza"
 
 curl -s -o /dev/null -b "$JAR" -d "csrf=$CSRF" "$BASE/logout"
 check "$(code -b "$JAR" "$BASE/")" 303 "despues de cerrar sesion, la cookie ya no sirve"
