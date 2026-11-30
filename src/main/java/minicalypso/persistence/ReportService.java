@@ -24,7 +24,27 @@ public class ReportService {
 
     public record Definition(String id, String title, String purpose, String sql, boolean needsDate) {}
 
-    public record Report(Definition definition, List<String> columns, List<List<Object>> rows) {}
+    public record Report(Definition definition, List<String> columns, List<List<Object>> rows) {
+        private static final java.text.DecimalFormat MONEY = new java.text.DecimalFormat("#,##0.00",
+                java.text.DecimalFormatSymbols.getInstance(new java.util.Locale("es", "AR")));
+
+        /** Como se muestra un valor en pantalla: importes con formato argentino y fechas dd/MM/yyyy. */
+        public String display(Object v) {
+            if (v instanceof java.math.BigDecimal || v instanceof Double) {
+                synchronized (MONEY) {
+                    return MONEY.format(v);
+                }
+            }
+            if (v instanceof java.sql.Date d) {
+                return d.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            }
+            return v == null ? "" : String.valueOf(v);
+        }
+
+        public boolean isNumber(Object v) {
+            return v instanceof Number;
+        }
+    }
 
     private static final Map<String, Definition> REPORTS = new LinkedHashMap<>();
 

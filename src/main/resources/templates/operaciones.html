@@ -37,7 +37,7 @@
                     <td class="num" th:text="${t.id()}"></td>
                     <td th:text="${t.counterparty()}"></td>
                     <td class="mono" th:text="${t.product()}"></td>
-                    <td class="small" th:text="${t.description()}"></td>
+                    <td class="small desc" th:text="${t.description()}"></td>
                     <td><span th:replace="~{fragments :: chip(${t.status()})}"></span></td>
                     <td th:text="${t.enteredBy()}"></td>
                     <td th:text="${t.approver()}"></td>

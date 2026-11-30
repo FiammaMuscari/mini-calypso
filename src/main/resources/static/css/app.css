@@ -83,6 +83,7 @@ tr:last-child td { border-bottom: 0; }
 .r { text-align: right; }
 .neg { color: var(--bad); } .pos { color: var(--good); }
 .actions { white-space: nowrap; }
+td.desc { min-width: 260px; }
 .actions form + form { margin-left: 4px; }
 .chip { display: inline-block; font: 600 .7rem Consolas, monospace; padding: 1px 8px; border-radius: 99px; background: var(--sunk); color: var(--muted); border: 1px solid var(--line); margin: 1px 2px 1px 0; white-space: nowrap; }
 .s-PENDING, .s-RECHAZADO { background: var(--warn-soft); color: var(--warn); border-color: transparent; }

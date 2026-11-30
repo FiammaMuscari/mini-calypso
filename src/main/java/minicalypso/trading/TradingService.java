@@ -64,7 +64,7 @@ public class TradingService {
     public void initialize(boolean withDemoData) {
         synchronized (lock) {
             AppLog.setEcho(false);
-            Bootstrap.setup();
+            Bootstrap.setup(businessDay());
             if (withDemoData) {
                 for (SmeScenarios.Scenario s : SmeScenarios.all()) {
                     runScenarioAs("carga.inicial", s.id);
@@ -146,9 +146,19 @@ public class TradingService {
     @PreAuthorize("hasRole('ADMIN')")
     public ActionResult reset() {
         return act("REINICIO", "", () -> {
-            Bootstrap.setup();
+            Bootstrap.setup(businessDay());
             return "Ambiente reiniciado";
         });
+    }
+
+    /** Fecha del sistema: hoy en Buenos Aires, o el lunes si hoy es fin de semana. */
+    static LocalDate businessDay() {
+        LocalDate d = LocalDate.now(java.time.ZoneId.of("America/Argentina/Buenos_Aires"));
+        switch (d.getDayOfWeek()) {
+            case SATURDAY: return d.plusDays(2);
+            case SUNDAY: return d.plusDays(1);
+            default: return d;
+        }
     }
 
     // ---------- lecturas ----------

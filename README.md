@@ -1,6 +1,8 @@
 # mini-calypso · Book Pymes
 
-Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una plataforma de Capital Markets al estilo **Calypso**. Cubre el ciclo de vida de una operación, desde que la carga la mesa hasta el asiento contable, aplicado a **soluciones típicas que un banco le ofrece a una pyme**.
+**Monolito Spring Boot** que modela cómo funciona por dentro una plataforma de Capital Markets al estilo **Calypso**: el ciclo de vida de una operación, desde que la carga la mesa hasta el asiento contable, aplicado a **soluciones típicas que un banco le ofrece a una pyme**.
+
+Una sola aplicación trae la interfaz (Thymeleaf), la API REST, la lógica de negocio, la seguridad y la base de datos, y se despliega como un único `.jar` o una imagen Docker.
 
 > Proyecto de estudio. **No es Calypso** ni está afiliado a Calypso o a Nasdaq: su código y su documentación son propietarios. Los nombres de las clases imitan a los reales para que resulten familiares al ver código de un proyecto de verdad. Banco, clientes, tasas y cotizaciones son **ficticios**.
 
@@ -8,51 +10,75 @@ Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una
 
 ## Índice
 
-1. [Cómo correrlo](#cómo-correrlo)
-2. [Qué hace, en una imagen](#qué-hace-en-una-imagen)
-3. [Soluciones para pymes](#soluciones-para-pymes)
-4. [Arquitectura y equivalencias con Calypso](#arquitectura-y-equivalencias-con-calypso)
-5. [Workflow y reglas](#workflow-y-reglas)
-6. [Productos y cuentas](#productos-y-cuentas)
-7. [Cierre del día (EOD)](#cierre-del-día-eod)
-8. [Tests](#tests)
-9. [Ejercicios para practicar](#ejercicios-para-practicar)
-10. [SQL equivalente](#sql-equivalente)
-11. [Glosario](#glosario)
+1. [Stack](#stack)
+2. [Cómo correrlo](#cómo-correrlo)
+3. [Qué hace, en una imagen](#qué-hace-en-una-imagen)
+4. [Soluciones para pymes](#soluciones-para-pymes)
+5. [Arquitectura y equivalencias con Calypso](#arquitectura-y-equivalencias-con-calypso)
+6. [Workflow y reglas](#workflow-y-reglas)
+7. [Productos y cuentas](#productos-y-cuentas)
+8. [Cierre del día (EOD)](#cierre-del-día-eod)
+9. [Seguridad](#seguridad)
+10. [API REST](#api-rest)
+11. [Base de datos y reportes SQL](#base-de-datos-y-reportes-sql)
+12. [Tests y CI](#tests-y-ci)
+13. [Ejercicios para practicar](#ejercicios-para-practicar)
+14. [Glosario](#glosario)
+
+---
+
+## Stack
+
+| Capa | Tecnología |
+|---|---|
+| Lenguaje | Java 17 |
+| Framework | Spring Boot 3.3 (monolito, un solo módulo Maven) |
+| Interfaz | Thymeleaf renderizado en el servidor, sin JavaScript |
+| Seguridad | Spring Security: login, roles, BCrypt, CSRF, headers |
+| Persistencia | Spring Data JPA (usuarios, auditoría) y JdbcTemplate (book y reportes SQL) |
+| Base de datos | H2 en memoria, esquema con migraciones Flyway |
+| API | REST `/api/v1`, documentada con OpenAPI y Swagger UI |
+| Tests | JUnit 5, MockMvc, Spring Security Test |
+| Entrega | Docker multi-etapa, GitHub Actions |
 
 ---
 
 ## Cómo correrlo
 
-**Sin instalar nada:** abrí [`simulador/index.html`](simulador/index.html) en el navegador. Es una versión interactiva en JavaScript con la misma lógica, con recorrido guiado y explicaciones en cada pantalla. Además trae:
-
-- **Contabilidad:** 13 actos económicos (plazo fijo, devengado, préstamo, previsión, spot, forward, MTM, netting, revaluación, contraasiento) con su asiento de debe y haber, el objeto que lo genera en Calypso y el balance de sumas y saldos de la demo.
-
-Para la versión Java hace falta un **JDK 11 o superior**. En Windows:
+Hace falta **Java 17** y **Maven**. En Windows:
 
 ```powershell
-winget install EclipseAdoptium.Temurin.21.JDK
+winget install EclipseAdoptium.Temurin.17.JDK
 ```
+
+```powershell
+winget install Apache.Maven
+```
+
+Después, en la carpeta del proyecto:
+
+```powershell
+mvn spring-boot:run
+```
+
+Abrí http://localhost:8080. Al arrancar, la consola muestra las claves generadas para los cuatro usuarios: `operador`, `backoffice`, `supervisora` y `admin`. Para fijarlas, ver [Seguridad](#seguridad).
 
 | Comando | Qué hace |
 |---|---|
-| `./run.ps1 --web` | **Dashboard interactivo** en http://localhost:8080, con login (ver [Seguridad](#seguridad)) |
-| `./run.ps1` | Demo completa por consola (un mes de operaciones) |
-| `./run.ps1 --test` | Tests automáticos (negocio y seguridad) |
-| `./run.ps1 --snapshot snapshot/index.html` | Corre la demo y guarda el dashboard como HTML estático |
+| `mvn spring-boot:run` | Levanta la aplicación en http://localhost:8080 |
+| `mvn verify` | Compila y corre todos los tests |
+| `mvn package` | Genera `target/mini-calypso.jar` (`java -jar target/mini-calypso.jar`) |
+| `docker build -t mini-calypso .` | Imagen Docker lista para desplegar |
 
-En Linux o macOS se usa `./run.sh` con los mismos argumentos.
+La documentación de la API queda en http://localhost:8080/swagger-ui.html (requiere login).
 
-Sin instalar nada: cada push corre los tests y la demo en **GitHub Actions**. En la pestaña *Actions*, el artefacto `dashboard-snapshot` trae el dashboard renderizado.
+### Recorrido sugerido
 
-### Recorrido sugerido por el dashboard
-
-1. **Ejecutar** "Cobertura de importación": el forward queda VERIFIED y aparecen 2 transfers y una confirmación.
-2. **Ejecutar** "Cobertura de exportación": queda PENDING porque supera el umbral. Tocá **Aprobar (supervisor)** y después **VERIFY**.
-3. **Ejecutar** "Primera compra de dólares": falla porque no hay SDI en USD. Tocá **Cargar SDI USD** y después **VERIFY**.
-4. **Ejecutar** "Préstamo" y luego "Segundo préstamo": el segundo choca contra el límite de crédito (mirá la barra).
-5. **Devaluación 10%**: mirá cómo cambia el NPV de los forwards.
-6. **EOD +1 día** varias veces: netting, liquidaciones, órdenes de pago (MT103) y asientos contables.
+1. Entrá como **operador** y, en *Operaciones*, cargá "Cobertura de exportación": queda PENDING porque supera el umbral.
+2. Entrá como **supervisora** y tocá **Aprobar**. Si quien aprueba es quien cargó, el sistema lo rechaza (cuatro ojos).
+3. Entrá como **backoffice** y tocá **VERIFY**. Después cargá la SDI que le falta a "Primera compra de dólares".
+4. En *Back office y cierre*, cerrá varios días: netting, liquidaciones, órdenes de pago (MT103) y asientos.
+5. Mirá *Contabilidad* (balance de sumas y saldos en SQL), *Reportes SQL* y, como **admin**, la *Auditoría*.
 
 ---
 
@@ -87,7 +113,7 @@ Sin instalar nada: cada push corre los tests y la demo en **GitHub Actions**. En
 
 ## Soluciones para pymes
 
-Cada escenario es un botón del dashboard ([`SmeScenarios`](src/minicalypso/sme/SmeScenarios.java)). Algunos están pensados para **fallar** y mostrar cómo actúan los controles.
+Cada escenario es un botón de la pantalla *Operaciones* ([`SmeScenarios`](src/main/java/minicalypso/sme/SmeScenarios.java)). Algunos están pensados para **fallar** y mostrar cómo actúan los controles.
 
 | Cliente | Necesidad | Solución | Qué enseña |
 |---|---|---|---|
@@ -107,7 +133,16 @@ Además, [`data/trades.csv`](data/trades.csv) se importa con el `ImportTradesTas
 ## Arquitectura y equivalencias con Calypso
 
 ```
-src/minicalypso/
+src/main/java/minicalypso/
+├── MiniCalypsoApplication.java   arranque de Spring Boot
+├── web/          PageController (pantallas), ActionController (botones)
+├── api/          TradeApiController (REST /api/v1), ApiErrors
+├── trading/      TradingService: fachada del dominio con permisos, validación y auditoría
+├── security/     SecurityConfig, usuarios (JPA), roles, bloqueo por intentos
+├── audit/        AuditEvent (JPA), AuditService
+├── persistence/  DomainStore (JdbcTemplate), ReportService (reportes SQL)
+│
+│   Dominio al estilo Calypso (Java puro, sin Spring):
 ├── core/         Trade, Status, AppLog
 ├── product/      Product (abstracto), FXForward, TermDeposit, Loan, Cashflow
 ├── refdata/      LegalEntity, SDI
@@ -120,12 +155,15 @@ src/minicalypso/
 ├── bo/           BOTransfer, BOMessage, BOPosting
 ├── scheduling/   ScheduledTask + MTM, Netting, Settlement, Maturity, Exposure, Import
 ├── sme/          TradeFactory, SmeScenarios
-├── app/          Bootstrap (configuración), Operations, DemoScript
-├── web/          DashboardServer (HttpServer del JDK), DashboardPage, LoginPage
-│   └── security/ usuarios y roles, claves PBKDF2, sesiones, permisos, validación
-├── Main.java     modos: consola / --web / --snapshot / --test
-└── SelfTest.java
+└── app/          Bootstrap (configuración), Operations, DemoScript
+
+src/main/resources/
+├── templates/    pantallas Thymeleaf
+├── static/css/   estilos
+└── db/migration/ esquema Flyway (V1__esquema.sql)
 ```
+
+El dominio no depende de Spring: se prueba solo (ver `DomainTest`). Spring lo envuelve con seguridad, transacciones, persistencia y la interfaz.
 
 | En este repo | En Calypso real | Para qué sirve |
 |---|---|---|
@@ -168,7 +206,7 @@ public interface WorkflowRule {
 }
 ```
 
-Ejemplo real del repo, [`CheckCreditLimitTradeRule`](src/minicalypso/workflow/rule/CheckCreditLimitTradeRule.java):
+Ejemplo real del repo, [`CheckCreditLimitTradeRule`](src/main/java/minicalypso/workflow/rule/CheckCreditLimitTradeRule.java):
 
 ```java
 double current = ds.exposureUsd(trade.getCounterparty());
@@ -183,16 +221,16 @@ if (current + added > le.getCreditLimitUsd()) {
 
 ## Productos y cuentas
 
-**FX Forward** ([`FXForward`](src/minicalypso/product/FXForward.java), [`PricerFXForward`](src/minicalypso/pricer/PricerFXForward.java))
+**FX Forward** ([`FXForward`](src/main/java/minicalypso/product/FXForward.java), [`PricerFXForward`](src/main/java/minicalypso/pricer/PricerFXForward.java))
 - Forward de mercado: `F = spot × (1 + r_ARS × t) / (1 + r_USD × t)`. Con 32% en pesos contra 4,5% en dólares, el dólar a 90 días sale bastante más caro que hoy.
-- El banco cobra un margen del 0,3% sobre el mercado ([`TradeFactory`](src/minicalypso/sme/TradeFactory.java)).
+- El banco cobra un margen del 0,3% sobre el mercado ([`TradeFactory`](src/main/java/minicalypso/sme/TradeFactory.java)).
 - NPV desde el banco: si vendió dólares a `K`, `NPV = (K − F) × monto`. Si el peso se devalúa, `F` sube, el banco pierde y el **importador ganó la cobertura**.
 
-**Plazo fijo** ([`TermDeposit`](src/minicalypso/product/TermDeposit.java))
+**Plazo fijo** ([`TermDeposit`](src/main/java/minicalypso/product/TermDeposit.java))
 - `interés = capital × TNA × días / 365` (convención ACT/365).
 - Cashflows: el banco cobra el capital al inicio y paga capital + interés al vencimiento.
 
-**Préstamo** ([`Loan`](src/minicalypso/product/Loan.java))
+**Préstamo** ([`Loan`](src/main/java/minicalypso/product/Loan.java))
 - **Sistema alemán:** capital en partes iguales; el interés se calcula sobre el saldo, así que las cuotas bajan.
 - Genera desembolso + (capital + interés) × N cuotas = `1 + 2N` cashflows.
 
@@ -214,41 +252,77 @@ El orden importa. Si la liquidación corriera antes que el netting, se pagarían
 
 ## Seguridad
 
-El dashboard (`--web`) maneja operaciones como lo haría un sistema bancario, así que la API está protegida:
-
 | Control | Cómo |
 |---|---|
-| Acceso | Solo escucha en `127.0.0.1` y valida el header `Host` (evita DNS rebinding). |
-| Login | Usuario y clave. Las claves se guardan con PBKDF2-HMAC-SHA256 (210.000 iteraciones, sal al azar) y se comparan en tiempo constante. |
-| Fuerza bruta | 5 intentos fallidos bloquean el usuario 5 minutos. El mismo mensaje para usuario inexistente o clave mala. |
-| Claves | No están en el código. Se leen de `MC_PASS_OPERADOR`, `MC_PASS_BACKOFFICE`, `MC_PASS_SUPERVISORA` y `MC_PASS_ADMIN` (mínimo 12 caracteres) o se generan al azar al arrancar y se muestran una sola vez en la consola. |
-| Sesión | Id de 256 bits en cookie `HttpOnly` y `SameSite=Strict`. Vence a los 15 minutos sin uso o a las 8 horas. Se renueva en cada login. |
-| CSRF | Token por sesión en cada POST y control del header `Origin`. |
-| Permisos | Cada ruta tiene sus roles ([`AccessPolicy`](src/minicalypso/web/security/AccessPolicy.java)). Lo que no está en la tabla se rechaza. |
-| Cuatro ojos | Quien carga una operación no puede aprobarla ni verificarla. Aprobar es solo de la supervisora, ni el admin puede. |
-| Entradas | Cada dato se valida (números con rango, listas cerradas de acciones, tareas, clientes y escenarios). Body de 16 KB como máximo. |
-| Salida | Todo se escapa al mostrarlo. Headers `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `no-store`. |
-| Auditoría | Cada login, acción y rechazo queda en el log con el usuario. Los errores internos no se muestran al usuario. |
+| Login | Spring Security con formulario (web) y HTTP Basic (API). Claves con **BCrypt** (costo 12) en la tabla `app_user`. |
+| Fuerza bruta | 5 intentos fallidos bloquean el usuario 5 minutos ([`LoginAttemptListener`](src/main/java/minicalypso/security/LoginAttemptListener.java)). |
+| Claves | No están en el código. Se leen de `MC_PASS_OPERADOR`, `MC_PASS_BACKOFFICE`, `MC_PASS_SUPERVISORA` y `MC_PASS_ADMIN` (mínimo 12 caracteres) o se generan al azar al arrancar y se muestran una sola vez. |
+| Sesión | Cookie `HttpOnly` y `SameSite=Strict`, sesión nueva en cada login, vence a los 15 minutos sin uso. `Secure` con `COOKIE_SECURE=true` (activo en la imagen Docker). |
+| CSRF | Activo en todos los POST, también en la API. Thymeleaf agrega el token solo. |
+| Permisos | `@PreAuthorize` en cada método de [`TradingService`](src/main/java/minicalypso/trading/TradingService.java): la web y la API comparten las mismas reglas. |
+| Cuatro ojos | Quien carga una operación no puede aprobarla ni verificarla. Aprobar es solo de supervisión, ni el admin puede. El usuario sale de la sesión, nunca de un parámetro. |
+| Entradas | Validación de cada dato (rangos, listas cerradas). Los reportes SQL son fijos: el usuario elige un id, nunca manda SQL. |
+| Salida | Thymeleaf escapa todo. Headers `Content-Security-Policy`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`. Los errores no muestran detalles internos. |
+| Redirecciones | Solo a pantallas propias (sin open redirect). |
+| Auditoría | Cada login, acción, rechazo y permiso denegado queda en la tabla `audit_event`, visible para supervisión y admin. |
 
 Roles: `operador` (carga operaciones), `backoffice` (verifica, SDI, tareas y cierres), `supervisora` (aprueba), `admin` (mercado, demo, reinicio).
 
-Para fijar las claves en vez de generarlas:
+Para fijar las claves:
 
 ```powershell
-$env:MC_PASS_OPERADOR="una-clave-larga-1"; $env:MC_PASS_BACKOFFICE="una-clave-larga-2"; $env:MC_PASS_SUPERVISORA="una-clave-larga-3"; $env:MC_PASS_ADMIN="una-clave-larga-4"; ./run.ps1 --web
+$env:MC_PASS_OPERADOR="una-clave-larga-1"; $env:MC_PASS_BACKOFFICE="una-clave-larga-2"; $env:MC_PASS_SUPERVISORA="una-clave-larga-3"; $env:MC_PASS_ADMIN="una-clave-larga-4"; mvn spring-boot:run
 ```
-
-Límite conocido: el servidor usa HTTP sin TLS porque solo atiende en la propia computadora. Para exponerlo en una red habría que ponerlo detrás de HTTPS y agregar `Secure` a la cookie.
 
 ---
 
-## Tests
+## API REST
 
-[`SelfTest`](src/minicalypso/SelfTest.java) corre sin librerías externas. Negocio: paridad de tasas, cuotas del préstamo, rechazos por SDI, aprobación y límite, netting (neto USD 18.000), liquidación con MT103 y asientos, efecto de una devaluación en el NPV, cancelación, vencimiento del plazo fijo e importación de CSV con errores. Seguridad: login y bloqueo, vencimiento de sesión, token CSRF, permisos por rol, validación de entradas, escape de HTML y control de cuatro ojos.
+Misma lógica, permisos y auditoría que la web. Documentación interactiva en `/swagger-ui.html`.
 
-```powershell
-./run.ps1 --test
+| Método | Ruta | Rol |
+|---|---|---|
+| GET | `/api/v1/trades`, `/api/v1/trades/{id}`, `/api/v1/trades/{id}/transfers` | cualquiera con login |
+| POST | `/api/v1/scenarios/{id}` | operador, admin |
+| POST | `/api/v1/trades/{id}/actions/{VERIFY,CONFIRM,CANCEL}` | operador, backoffice, admin |
+| POST | `/api/v1/trades/{id}/approval` | supervisora |
+| POST | `/api/v1/end-of-day?days=1` | backoffice, admin |
+| GET | `/api/v1/reports`, `/api/v1/reports/{id}` | cualquiera con login |
+| GET | `/api/v1/csrf` | token para los POST |
+
+Ejemplo con `curl` (HTTP Basic, guardando la cookie para el token CSRF):
+
+```bash
+curl -u backoffice:CLAVE -c c.txt http://localhost:8080/api/v1/csrf
+curl -u backoffice:CLAVE -b c.txt -H "X-CSRF-TOKEN: TOKEN" -X POST "http://localhost:8080/api/v1/end-of-day?days=1"
 ```
+
+---
+
+## Base de datos y reportes SQL
+
+El esquema se crea con Flyway ([`V1__esquema.sql`](src/main/resources/db/migration/V1__esquema.sql)): `trade`, `bo_transfer`, `bo_message`, `bo_posting`, `legal_entity`, `sdi`, `app_user` y `audit_event`.
+
+Los engines trabajan en memoria, como el Data Server de Calypso, y después de cada acción [`DomainStore`](src/main/java/minicalypso/persistence/DomainStore.java) guarda el estado en una transacción. Sobre esas tablas corren los reportes de [`ReportService`](src/main/java/minicalypso/persistence/ReportService.java), visibles en la pantalla *Reportes SQL* junto con su consulta:
+
+| Reporte | Para qué |
+|---|---|
+| Exposición por cliente | Nominal vivo por cliente y moneda, contra el límite |
+| Trades verificados sin transferencias | Detecta una falla del engine de transferencias |
+| Pagos vencidos sin liquidar | Transferencias PENDING con fecha valor pasada |
+| Neto por cliente, moneda y fecha | Lo que va a calcular el netting |
+| Balance de sumas y saldos | Debe = haber por cuenta y moneda |
+
+H2 en memoria se reinicia con cada arranque. Para un banco se cambia la URL del datasource por Oracle o SQL Server: el esquema usa SQL estándar.
+
+---
+
+## Tests y CI
+
+- [`DomainTest`](src/test/java/minicalypso/DomainTest.java) corre las 40 verificaciones del dominio ([`SelfTest`](src/test/java/minicalypso/SelfTest.java)): paridad de tasas, cuotas del préstamo, rechazos por SDI, aprobación y límite, netting (neto USD 18.000), liquidación con MT103 y asientos, devaluación y NPV, cancelación, vencimiento del plazo fijo e importación de CSV con errores.
+- [`MonolithIntegrationTest`](src/test/java/minicalypso/MonolithIntegrationTest.java) levanta la aplicación completa con MockMvc: login y bloqueo, claves en BCrypt, headers de seguridad, CSRF, permisos por rol, redirecciones seguras, cuatro ojos por la API, validaciones, reportes SQL, auditoría y que cada pantalla renderice.
+
+Cada push corre en **GitHub Actions**: `mvn verify`, construye la imagen Docker, levanta el jar y guarda las pantallas como artefacto.
 
 ---
 
@@ -264,52 +338,6 @@ Son típicos de los primeros días en un proyecto Calypso:
 6. **Producto nuevo:** `Cheque descontado` (el banco adelanta el valor de un cheque a 60 días cobrando una tasa).
 7. **Scheduled task:** `ClientStatementTask`, que genere un extracto por cliente con sus transfers liquidados del mes.
 8. **Debugging:** un transfer quedó PENDING con fecha valor de ayer. ¿Qué mirarías? (log del EOD, status del trade, netting, SDI…)
-
----
-
-## SQL equivalente
-
-Tablas simplificadas, parecidas a las reales (`trade`, `bo_transfer`):
-
-```sql
-CREATE TABLE trade (
-  trade_id INT PRIMARY KEY, product_type VARCHAR(20), counterparty VARCHAR(50),
-  book VARCHAR(30), currency CHAR(3), notional DECIMAL(18,2),
-  trade_date DATE, maturity_date DATE, status VARCHAR(20)
-);
-CREATE TABLE bo_transfer (
-  transfer_id INT PRIMARY KEY, trade_id INT, counterparty VARCHAR(50),
-  direction VARCHAR(10), transfer_type VARCHAR(20), currency CHAR(3),
-  amount DECIMAL(18,2), value_date DATE, status VARCHAR(20), netted_into INT
-);
-```
-
-```sql
--- 1) Exposición por cliente (lo que hace ExposureReportTask, en moneda original)
-SELECT counterparty, currency, SUM(notional) AS exposicion
-FROM trade
-WHERE status IN ('VERIFIED','CONFIRMED') AND product_type <> 'TermDeposit'
-GROUP BY counterparty, currency;
-
--- 2) Trades verificados SIN transfers (algo falló en el TransferEngine)
-SELECT t.trade_id, t.counterparty
-FROM trade t
-LEFT JOIN bo_transfer x ON x.trade_id = t.trade_id
-WHERE t.status IN ('VERIFIED','CONFIRMED') AND x.transfer_id IS NULL;
-
--- 3) Transfers vencidos que no se liquidaron (para el debugging del ejercicio 8)
-SELECT * FROM bo_transfer
-WHERE status = 'PENDING' AND value_date < CURRENT_DATE;
-
--- 4) Neto por cliente, moneda y fecha (lo que calcula NettingTask)
-SELECT counterparty, currency, value_date,
-       SUM(CASE WHEN direction = 'RECEIVE' THEN amount ELSE -amount END) AS neto,
-       COUNT(*) AS cantidad
-FROM bo_transfer
-WHERE status = 'PENDING'
-GROUP BY counterparty, currency, value_date
-HAVING COUNT(*) > 1;
-```
 
 ---
 

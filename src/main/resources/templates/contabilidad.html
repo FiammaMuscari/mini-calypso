@@ -14,7 +14,7 @@
             <table>
                 <thead><tr><th th:each="c : ${balance.columns()}" th:text="${c}"></th></tr></thead>
                 <tbody>
-                <tr th:each="r : ${balance.rows()}"><td th:each="v : ${r}" th:text="${v}" class="num"></td></tr>
+                <tr th:each="r : ${balance.rows()}"><td th:each="v : ${r}" th:text="${balance.display(v)}" th:classappend="${balance.isNumber(v)} ? 'r num'"></td></tr>
                 </tbody>
             </table>
         </div>
