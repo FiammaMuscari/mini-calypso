@@ -176,15 +176,15 @@ async function operaciones() {
   nodes.push(tradeForm(state.ref));
   if (state.selected && trades.some((t) => t.id === state.selected)) nodes.push(await tradeDetail(state.selected));
   nodes.push(el('section', { class: 'card' }, el('h2', { text: 'Trades' }),
-    table(['Id', 'v', 'Estado', 'Producto', 'Contraparte', 'Libro', 'Sentido', 'Cantidad >', 'Precio >', 'Importe >', 'Liquida', 'Acciones'],
+    table(['Id', 'Estado', 'Producto', 'Contraparte', 'Sentido', 'Cantidad >', 'Precio >', 'Importe >', 'Acciones'],
       trades.slice().reverse().map((t) => el('tr', {
         class: 'click' + (t.id === state.selected ? ' sel' : ''), tabindex: 0,
         onclick: () => { state.selected = t.id; state.amend = false; render(); },
         onkeydown: (ev) => { if (ev.key === 'Enter') { state.selected = t.id; render(); } },
       },
-      td(String(t.id), 'num'), td(String(t.version), 'num'), td(chip(t.status)), td(t.productType + ' ' + t.productKey),
-      td(t.counterparty), td(t.book), td(t.direction), td(qty(t.quantity), 'r num'), td(qty(t.price), 'r num'),
-      td(t.currency + ' ' + money(t.cashAmount), 'r num'), td(date(t.settleDate), 'num'), td(actionButtons(t)))),
+      td(String(t.id), 'num'), td(chip(t.status)), td(t.productType + ' ' + t.productKey, 'nowrap'),
+      td(t.counterparty), td(t.direction), td(qty(t.quantity), 'r num'), td(qty(t.price), 'r num'),
+      td(t.currency + ' ' + money(t.cashAmount), 'r num'), td(actionButtons(t)))),
       { scroll: true })));
   return nodes;
 }

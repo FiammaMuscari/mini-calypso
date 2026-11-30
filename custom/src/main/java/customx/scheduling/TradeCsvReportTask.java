@@ -71,7 +71,8 @@ public class TradeCsvReportTask extends ScheduledTask {
                 w.newLine();
             }
         }
-        return TaskResult.ok(getName(), List.of(trades.size() + " trades exportados a " + out));
+        // solo el nombre del archivo: la ruta del servidor no se muestra
+        return TaskResult.ok(getName(), List.of(trades.size() + " trades exportados a " + out.getFileName()));
     }
 
     /**

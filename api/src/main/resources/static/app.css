@@ -88,6 +88,7 @@ tbody tr.click { cursor: pointer; }
 tbody tr.click:hover td { background: var(--sunk); }
 .actions { white-space: nowrap; display: flex; gap: 4px; }
 .neg { color: var(--bad); } .pos { color: var(--good); }
+.nowrap { white-space: nowrap; }
 
 .chip { display: inline-block; font: 600 .68rem Consolas, monospace; padding: 1px 8px; border-radius: 99px; background: var(--sunk); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
 .s-PENDING { background: var(--warn-soft); color: var(--warn); border-color: transparent; }

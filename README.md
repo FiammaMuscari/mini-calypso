@@ -3,7 +3,8 @@
 Proyecto demo en **Java 17 + Maven**, sin frameworks, que imita el **modelo de arquitectura y de extensión** de una plataforma de Capital Markets como Calypso:
 
 - un **core** (lo que entregaría el proveedor), y
-- un módulo **custom** con las customizaciones del banco, que **depende del core y no lo modifica**.
+- un módulo **custom** con las customizaciones del banco, que **depende del core y no lo modifica**, y
+- un módulo **api** con Spring Boot que expone la plataforma por REST y sirve la web. Es la única capa que usa un framework.
 
 > Proyecto original de estudio. **No es Calypso** ni está afiliado a Calypso o a Nasdaq, y no usa su código ni su documentación, que son propietarios. Banco, clientes, bonos y montos son ficticios.
 
@@ -21,8 +22,9 @@ Proyecto demo en **Java 17 + Maven**, sin frameworks, que imita el **modelo de a
 8. [Persistencia](#persistencia)
 9. [Las extensiones del banco](#las-extensiones-del-banco)
 10. [Cómo agregar una extensión nueva, paso a paso](#cómo-agregar-una-extensión-nueva-paso-a-paso)
-11. [Tests](#tests)
-12. [Simplificaciones](#simplificaciones)
+11. [API y web](#api-y-web)
+12. [Tests](#tests)
+13. [Simplificaciones](#simplificaciones)
 
 ---
 
@@ -31,9 +33,18 @@ Proyecto demo en **Java 17 + Maven**, sin frameworks, que imita el **modelo de a
 Hace falta **Java 17** y **Maven**.
 
 ```bash
-mvn install                      # compila core y custom y corre todos los tests
-mvn -q -pl custom exec:java      # demo por consola
+mvn install                                  # compila core, custom y api y corre todos los tests
+java -jar api/target/mini-calypso-api.jar    # web y API en http://localhost:8080
+mvn -q -pl custom exec:java                  # demo por consola
 ```
+
+La **web** permite:
+- cargar bonos y compras o ventas de moneda;
+- verificar, corregir y cancelar operaciones;
+- cerrar el día;
+- ver transferencias, asientos, balance, eventos y la pantalla *Arquitectura*, que muestra qué clase resolvió cada extensión (core o banco).
+
+No tiene lógica de negocio: todo lo calcula el backend en Java y la web lo pide a la API.
 
 La demo:
 
@@ -294,9 +305,46 @@ Para **cambiar** el comportamiento de algo del core, se crea en `customx` una cl
 
 ---
 
+## API y web
+
+El módulo [`api`](api/src/main/java/minicalypso/api) usa Spring Boot solo como capa HTTP: [`BookService`](api/src/main/java/minicalypso/api/BookService.java) sostiene la `Platform` del core con las extensiones del banco.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/status` | Fecha del sistema y contadores |
+| GET | `/api/reference` | Contrapartes, libros y productos |
+| GET | `/api/trades`, `/api/trades/{id}` | Trades; el detalle trae transferencias, asientos y eventos |
+| POST | `/api/trades` | Alta (acción NEW) |
+| POST | `/api/trades/{id}/actions/{VERIFY,CANCEL}` | Acción de workflow |
+| POST | `/api/trades/{id}/amend` | Corrección (acción AMEND) |
+| GET | `/api/transfers`, `/api/postings`, `/api/trial-balance`, `/api/positions`, `/api/events` | Back office y contabilidad |
+| POST | `/api/end-of-day` | Corre las tareas configuradas y pasa al día hábil siguiente |
+| GET | `/api/config` | Extensiones resueltas, workflow y configuración activa |
+| POST | `/api/demo/reset` | Vuelve a las operaciones de ejemplo |
+
+Es una **demo pública con datos ficticios y sin login**, protegida con:
+- validación de cada dato (listas cerradas, patrones y rangos);
+- errores en formato estándar sin detalles internos;
+- headers de seguridad: CSP estricta sin scripts en línea, sin iframes, `nosniff`;
+- POST solo en JSON y del mismo origen, con un tamaño máximo;
+- límite de pedidos por IP;
+- máximo de operaciones: al llegar, el ambiente se reinicia solo.
+
+La web es HTML, CSS y JavaScript sin librerías, servida por la misma aplicación. Inserta los datos siempre como texto, nunca como HTML.
+
+### Publicar en Render (gratis)
+
+1. Crear una cuenta en [render.com](https://render.com) y conectar GitHub.
+2. **New → Blueprint** y elegir este repositorio: Render lee [`render.yaml`](render.yaml) y construye el [`Dockerfile`](Dockerfile).
+3. Al terminar, la app queda en `https://mini-calypso.onrender.com` (o el nombre que asigne Render).
+
+En el plan gratuito el servicio se duerme sin uso: el primer pedido puede tardar hasta un minuto. La web lo avisa.
+
+---
+
 ## Tests
 
-JUnit 5. 39 tests en total.
+JUnit 5. 50 tests en total, más una prueba en un navegador real en CI.
 
 - **core** (29):
   - workflow: ciclo completo, acciones no permitidas, reglas que rechazan sin guardar, todos los motivos juntos;
@@ -311,6 +359,14 @@ JUnit 5. 39 tests en total.
   - interés corrido (100.000 × 5% × 146 días / 365 = 2.000);
   - CSV y escape de campos;
   - la demo completa.
+- **api** (11):
+  - ciclo completo por HTTP y regla de límites del banco;
+  - cierre del día y vista de arquitectura;
+  - validaciones y errores;
+  - headers de seguridad;
+  - POST de otro sitio y pedidos gigantes;
+  - límite de pedidos por IP.
+- **Navegador (CI):** levanta la app, recorre todas las pantallas, carga una operación que frena el límite, cierra el día y falla si hay errores de JavaScript.
 
 ---
 
