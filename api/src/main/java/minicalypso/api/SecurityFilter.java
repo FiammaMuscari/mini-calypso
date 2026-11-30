@@ -54,6 +54,11 @@ public class SecurityFilter extends OncePerRequestFilter {
         res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
         res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
 
+        if (req.isSecure() || "https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto"))) {
+            // una vez que el navegador la vio por HTTPS, nunca vuelve a usar HTTP
+            res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        }
+
         boolean api = req.getRequestURI().startsWith("/api/");
         if (api) {
             res.setHeader("Cache-Control", "no-store");
@@ -96,12 +101,20 @@ public class SecurityFilter extends OncePerRequestFilter {
         return write ? w.writes() <= writesPerMinute : w.reads() <= readsPerMinute;
     }
 
-    /** IP del cliente. Detras del proxy de Render, la primera de X-Forwarded-For. */
-    private static String clientId(HttpServletRequest req) {
+    /**
+     * IP del cliente. Detras del proxy de Render se usa la ULTIMA de
+     * X-Forwarded-For: la agrega el proxy. Las anteriores las puede escribir
+     * el propio cliente, asi que usarlas permitiria saltear el limite
+     * inventando una IP distinta en cada pedido.
+     */
+    static String clientId(HttpServletRequest req) {
         String fwd = req.getHeader("X-Forwarded-For");
         if (fwd != null && !fwd.isBlank()) {
-            String first = fwd.split(",")[0].trim();
-            return first.length() > 64 ? first.substring(0, 64) : first;
+            String[] parts = fwd.split(",");
+            String last = parts[parts.length - 1].trim();
+            if (!last.isEmpty()) {
+                return last.length() > 64 ? last.substring(0, 64) : last;
+            }
         }
         return req.getRemoteAddr();
     }
