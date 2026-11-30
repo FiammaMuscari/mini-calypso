@@ -19,6 +19,8 @@
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
+        <!-- conserva los nombres de los parametros: Spring los usa para @PathVariable y @RequestParam -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <h2.version>2.2.224</h2.version>
         <junit.version>5.10.2</junit.version>
