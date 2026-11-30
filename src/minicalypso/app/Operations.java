@@ -30,11 +30,18 @@ public final class Operations {
 
     private Operations() {}
 
+    /** Keyword con el usuario que cargo el trade. */
+    public static final String ENTERED_BY = "EnteredBy";
+
     /** Un supervisor aprueba un trade grande (control four-eyes). */
     public static String approve(long tradeId, String approver) {
         Trade t = DSConnection.getDefault().getTrade(tradeId);
         if (t == null) {
             return "No existe el trade " + tradeId;
+        }
+        if (approver.equals(t.getKeyword(ENTERED_BY))) {
+            AppLog.log("Supervisor", "Aprobacion rechazada: " + approver + " cargo el trade " + tradeId);
+            return "No se puede aprobar: quien carga una operacion no puede aprobarla (control de cuatro ojos).";
         }
         t.addKeyword("Approver", approver);
         AppLog.log("Supervisor", approver + " aprobo el trade " + tradeId);
@@ -55,10 +62,19 @@ public final class Operations {
     }
 
     public static String applyAction(long tradeId, String action) {
+        return applyAction(tradeId, action, null);
+    }
+
+    /** Igual, pero registra quien lo hace: el que cargo el trade no puede verificarlo. */
+    public static String applyAction(long tradeId, String action, String user) {
         DSConnection ds = DSConnection.getDefault();
         Trade t = ds.getTrade(tradeId);
         if (t == null) {
             return "No existe el trade " + tradeId;
+        }
+        if (user != null && Status.VERIFY.equals(action) && user.equals(t.getKeyword(ENTERED_BY))) {
+            AppLog.log("Workflow", "VERIFY rechazado: " + user + " cargo el trade " + tradeId);
+            return "No se puede verificar: quien carga una operacion no puede verificarla (control de cuatro ojos).";
         }
         List<String> errors = ds.applyAction(t, action);
         return errors.isEmpty()

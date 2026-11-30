@@ -29,6 +29,11 @@ public class CheckApprovalTradeRule implements WorkflowRule {
                     usd, thresholdUsd));
             return false;
         }
+        String approver = trade.getKeyword("Approver");
+        if (approver != null && approver.equals(trade.getKeyword("EnteredBy"))) {
+            errors.add("CheckApproval: el Approver no puede ser quien cargo el trade");
+            return false;
+        }
         return true;
     }
 

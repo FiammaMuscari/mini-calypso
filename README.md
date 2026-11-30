@@ -36,9 +36,9 @@ winget install EclipseAdoptium.Temurin.21.JDK
 
 | Comando | Qué hace |
 |---|---|
-| `./run.ps1 --web` | **Dashboard interactivo** en http://localhost:8080 |
+| `./run.ps1 --web` | **Dashboard interactivo** en http://localhost:8080, con login (ver [Seguridad](#seguridad)) |
 | `./run.ps1` | Demo completa por consola (un mes de operaciones) |
-| `./run.ps1 --test` | 42 tests automáticos |
+| `./run.ps1 --test` | Tests automáticos (negocio y seguridad) |
 | `./run.ps1 --snapshot snapshot/index.html` | Corre la demo y guarda el dashboard como HTML estático |
 
 En Linux o macOS se usa `./run.sh` con los mismos argumentos.
@@ -121,7 +121,8 @@ src/minicalypso/
 ├── scheduling/   ScheduledTask + MTM, Netting, Settlement, Maturity, Exposure, Import
 ├── sme/          TradeFactory, SmeScenarios
 ├── app/          Bootstrap (configuración), Operations, DemoScript
-├── web/          DashboardServer (HttpServer del JDK), DashboardPage
+├── web/          DashboardServer (HttpServer del JDK), DashboardPage, LoginPage
+│   └── security/ usuarios y roles, claves PBKDF2, sesiones, permisos, validación
 ├── Main.java     modos: consola / --web / --snapshot / --test
 └── SelfTest.java
 ```
@@ -211,9 +212,39 @@ El orden importa. Si la liquidación corriera antes que el netting, se pagarían
 
 ---
 
+## Seguridad
+
+El dashboard (`--web`) maneja operaciones como lo haría un sistema bancario, así que la API está protegida:
+
+| Control | Cómo |
+|---|---|
+| Acceso | Solo escucha en `127.0.0.1` y valida el header `Host` (evita DNS rebinding). |
+| Login | Usuario y clave. Las claves se guardan con PBKDF2-HMAC-SHA256 (210.000 iteraciones, sal al azar) y se comparan en tiempo constante. |
+| Fuerza bruta | 5 intentos fallidos bloquean el usuario 5 minutos. El mismo mensaje para usuario inexistente o clave mala. |
+| Claves | No están en el código. Se leen de `MC_PASS_OPERADOR`, `MC_PASS_BACKOFFICE`, `MC_PASS_SUPERVISORA` y `MC_PASS_ADMIN` (mínimo 12 caracteres) o se generan al azar al arrancar y se muestran una sola vez en la consola. |
+| Sesión | Id de 256 bits en cookie `HttpOnly` y `SameSite=Strict`. Vence a los 15 minutos sin uso o a las 8 horas. Se renueva en cada login. |
+| CSRF | Token por sesión en cada POST y control del header `Origin`. |
+| Permisos | Cada ruta tiene sus roles ([`AccessPolicy`](src/minicalypso/web/security/AccessPolicy.java)). Lo que no está en la tabla se rechaza. |
+| Cuatro ojos | Quien carga una operación no puede aprobarla ni verificarla. Aprobar es solo de la supervisora, ni el admin puede. |
+| Entradas | Cada dato se valida (números con rango, listas cerradas de acciones, tareas, clientes y escenarios). Body de 16 KB como máximo. |
+| Salida | Todo se escapa al mostrarlo. Headers `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `no-store`. |
+| Auditoría | Cada login, acción y rechazo queda en el log con el usuario. Los errores internos no se muestran al usuario. |
+
+Roles: `operador` (carga operaciones), `backoffice` (verifica, SDI, tareas y cierres), `supervisora` (aprueba), `admin` (mercado, demo, reinicio).
+
+Para fijar las claves en vez de generarlas:
+
+```powershell
+$env:MC_PASS_OPERADOR="una-clave-larga-1"; $env:MC_PASS_BACKOFFICE="una-clave-larga-2"; $env:MC_PASS_SUPERVISORA="una-clave-larga-3"; $env:MC_PASS_ADMIN="una-clave-larga-4"; ./run.ps1 --web
+```
+
+Límite conocido: el servidor usa HTTP sin TLS porque solo atiende en la propia computadora. Para exponerlo en una red habría que ponerlo detrás de HTTPS y agregar `Secure` a la cookie.
+
+---
+
 ## Tests
 
-[`SelfTest`](src/minicalypso/SelfTest.java) tiene 42 verificaciones sin librerías externas: paridad de tasas, cuotas del préstamo, rechazos por SDI, aprobación y límite, netting (neto USD 18.000), liquidación con MT103 y asientos, efecto de una devaluación en el NPV, cancelación, vencimiento del plazo fijo e importación de CSV con errores.
+[`SelfTest`](src/minicalypso/SelfTest.java) corre sin librerías externas. Negocio: paridad de tasas, cuotas del préstamo, rechazos por SDI, aprobación y límite, netting (neto USD 18.000), liquidación con MT103 y asientos, efecto de una devaluación en el NPV, cancelación, vencimiento del plazo fijo e importación de CSV con errores. Seguridad: login y bloqueo, vencimiento de sesión, token CSRF, permisos por rol, validación de entradas, escape de HTML y control de cuatro ojos.
 
 ```powershell
 ./run.ps1 --test

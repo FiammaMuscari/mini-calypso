@@ -12,11 +12,15 @@ import minicalypso.marketdata.PricingEnv;
 import minicalypso.refdata.LegalEntity;
 import minicalypso.service.DSConnection;
 import minicalypso.sme.SmeScenarios;
+import minicalypso.web.security.AccessPolicy;
+import minicalypso.web.security.Role;
+import minicalypso.web.security.SessionManager;
 import minicalypso.workflow.WorkflowEngine;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Arma el HTML del dashboard a partir del estado del DSConnection.
@@ -25,6 +29,26 @@ import java.util.Map;
 public final class DashboardPage {
 
     private DashboardPage() {}
+
+    /** Token CSRF y roles del usuario que pide la pagina (null en el snapshot estatico). */
+    private static final ThreadLocal<String> CSRF = new ThreadLocal<>();
+    private static final ThreadLocal<Set<Role>> ROLES = new ThreadLocal<>();
+
+    /** Dashboard para un usuario con sesion: cada form lleva su token CSRF. */
+    public static String render(String flash, SessionManager.Session session) {
+        CSRF.set(session.csrf);
+        ROLES.set(session.user.roles);
+        try {
+            String html = render(false, flash);
+            String bar = "<div class=\"userbar\">Usuario <b>" + esc(session.user.name) + "</b> · " + esc(session.user.roles.toString())
+                    + "<form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"" + esc(session.csrf)
+                    + "\"><button class=\"sm\">Cerrar sesion</button></form></div>";
+            return html.replaceFirst("<body>", "<body>" + java.util.regex.Matcher.quoteReplacement(bar));
+        } finally {
+            CSRF.remove();
+            ROLES.remove();
+        }
+    }
 
     public static String render(boolean snapshot, String flash) {
         DSConnection ds = DSConnection.getDefault();
@@ -238,11 +262,18 @@ public final class DashboardPage {
     // ---------- helpers ----------
 
     private static void form(StringBuilder h, boolean disabled, String path, String label, String cls, String... kv) {
+        Set<Role> roles = ROLES.get();
+        boolean noPermission = roles != null && !AccessPolicy.allowed(path, roles);
         h.append("<form method=\"post\" action=\"").append(path).append("\">");
+        String csrf = CSRF.get();
+        if (csrf != null) {
+            h.append("<input type=\"hidden\" name=\"csrf\" value=\"").append(esc(csrf)).append("\">");
+        }
         for (int i = 0; i + 1 < kv.length; i += 2) {
             h.append("<input type=\"hidden\" name=\"").append(esc(kv[i])).append("\" value=\"").append(esc(kv[i + 1])).append("\">");
         }
-        h.append("<button class=\"").append(cls).append("\"").append(disabled ? " disabled" : "").append(">")
+        h.append("<button class=\"").append(cls).append("\"").append(disabled || noPermission ? " disabled" : "")
+                .append(noPermission ? " title=\"Tu rol no tiene permiso\"" : "").append(">")
                 .append(esc(label)).append("</button></form>");
     }
 
@@ -286,7 +317,7 @@ public final class DashboardPage {
         if (s == null) {
             return "";
         }
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     private static final String CSS =
@@ -317,5 +348,6 @@ public final class DashboardPage {
             + ".flash{background:#eef5ff;border:1px solid #bcd3fb;border-radius:10px;padding:9px 13px;margin-bottom:14px;font-family:ui-monospace,monospace;font-size:12.5px}"
             + ".tasks{list-style:none;padding:0;margin:0 0 14px}.tasks li{margin:3px 0}"
             + ".log{background:#141a26;color:#cfd6e4;border-radius:8px;padding:10px;font-size:11.5px;max-height:470px;overflow:auto;white-space:pre-wrap;margin:0}"
+            + ".userbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);margin:-8px 0 10px}"
             + "code{background:#eef0f4;border-radius:4px;padding:0 4px}footer{color:var(--mut);font-size:12px;text-align:center;margin-top:10px}";
 }

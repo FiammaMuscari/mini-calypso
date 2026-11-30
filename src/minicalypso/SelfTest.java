@@ -13,8 +13,23 @@ import minicalypso.product.Loan;
 import minicalypso.scheduling.NettingTask;
 import minicalypso.service.DSConnection;
 import minicalypso.sme.SmeScenarios;
+import minicalypso.web.DashboardServer;
+import minicalypso.web.security.AccessPolicy;
+import minicalypso.web.security.BadRequest;
+import minicalypso.web.security.Role;
+import minicalypso.web.security.SessionManager;
+import minicalypso.web.security.UserStore;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +55,11 @@ public final class SelfTest {
         cancelGeneratesMessagesAndCancelsTransfers();
         termDepositMatures();
         csvImport();
+        loginAndLockout();
+        sessionsExpire();
+        rolePermissions();
+        inputValidation();
+        fourEyes();
         System.out.println();
         System.out.println(passed + " OK, " + failed + " fallidos");
         if (failed > 0) {
@@ -180,6 +200,117 @@ public final class SelfTest {
         Operations.verifyAllPending();
         long verified = ds.getTrades().stream().filter(t -> Status.VERIFIED.equals(t.getStatus())).count();
         check(verified == 4, "los 4 trades importados se verifican");
+    }
+
+    // ---------- seguridad ----------
+
+    /** Reloj que se puede adelantar a mano, para probar vencimientos y bloqueos. */
+    private static final class TestClock extends Clock {
+        private Instant now = Instant.parse("2026-11-30T12:00:00Z");
+        void advance(Duration d) { now = now.plus(d); }
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return this; }
+        @Override public Instant instant() { return now; }
+    }
+
+    private static void loginAndLockout() {
+        TestClock clock = new TestClock();
+        UserStore users = new UserStore(clock);
+        users.add("operador", "clave-larga-segura".toCharArray(), Role.OPERADOR);
+        check(users.authenticate("operador", "clave-larga-segura".toCharArray()).isPresent(), "login con la clave correcta");
+        check(!users.authenticate("operador", "otra-clave-mala".toCharArray()).isPresent(), "login con clave incorrecta falla");
+        check(!users.authenticate("nadie", "clave-larga-segura".toCharArray()).isPresent(), "un usuario inexistente no entra");
+        boolean shortRejected;
+        try {
+            users.add("corta", "abc".toCharArray(), Role.OPERADOR);
+            shortRejected = false;
+        } catch (IllegalArgumentException e) {
+            shortRejected = true;
+        }
+        check(shortRejected, "no se aceptan claves de menos de 12 caracteres");
+        for (int i = 0; i < 4; i++) {
+            users.authenticate("operador", "otra-clave-mala".toCharArray());
+        }
+        check(users.isLocked("operador"), "5 intentos fallidos bloquean el usuario");
+        check(!users.authenticate("operador", "clave-larga-segura".toCharArray()).isPresent(),
+                "bloqueado, ni la clave correcta entra");
+        clock.advance(Duration.ofMinutes(6));
+        check(users.authenticate("operador", "clave-larga-segura".toCharArray()).isPresent(), "a los 5 minutos se desbloquea");
+    }
+
+    private static void sessionsExpire() {
+        TestClock clock = new TestClock();
+        UserStore users = new UserStore(clock);
+        users.add("backoffice", "clave-larga-segura".toCharArray(), Role.BACKOFFICE);
+        UserStore.User u = users.authenticate("backoffice", "clave-larga-segura".toCharArray()).get();
+        SessionManager sessions = new SessionManager(clock);
+        SessionManager.Session s = sessions.create(u);
+        check(s.id.length() >= 40 && !s.id.equals(s.csrf), "id de sesion y token CSRF largos y distintos");
+        check(sessions.get(s.id).isPresent(), "la sesion recien creada es valida");
+        check(SessionManager.sameToken(s.csrf, s.csrf) && !SessionManager.sameToken(s.csrf, "falso")
+                && !SessionManager.sameToken(s.csrf, null), "el token CSRF se compara bien");
+        clock.advance(Duration.ofMinutes(16));
+        check(!sessions.get(s.id).isPresent(), "la sesion vence a los 15 minutos sin uso");
+        SessionManager.Session s2 = sessions.create(u);
+        sessions.invalidate(s2.id);
+        check(!sessions.get(s2.id).isPresent(), "cerrar sesion la invalida");
+    }
+
+    private static void rolePermissions() {
+        Set<Role> operador = EnumSet.of(Role.OPERADOR);
+        Set<Role> admin = EnumSet.of(Role.ADMIN);
+        check(AccessPolicy.allowed("/scenario", operador), "el operador puede cargar operaciones");
+        check(!AccessPolicy.allowed("/reset", operador), "el operador no puede reiniciar el ambiente");
+        check(!AccessPolicy.allowed("/approve", operador), "el operador no puede aprobar");
+        check(!AccessPolicy.allowed("/approve", admin), "ni el admin puede aprobar: solo supervision");
+        check(AccessPolicy.allowed("/approve", EnumSet.of(Role.SUPERVISOR)), "la supervisora puede aprobar");
+        check(!AccessPolicy.allowed("/no-existe", admin), "una ruta desconocida se rechaza");
+    }
+
+    private static void inputValidation() {
+        Bootstrap.setup();
+        check(rejected("/trade-action", "trade", "1 OR 1=1", "action", "VERIFY"), "trade con texto raro se rechaza");
+        check(rejected("/trade-action", "trade", "100", "action", "MATURE"), "una accion no permitida se rechaza");
+        check(rejected("/eod", "days", "999"), "mas de 90 cierres se rechaza");
+        check(rejected("/shock", "pct", "500"), "un shock de 500% se rechaza");
+        check(rejected("/add-sdi", "cpty", "<script>", "ccy", "USD"), "un cliente inexistente se rechaza");
+        check(rejected("/scenario", "id", "../../etc"), "un escenario inexistente se rechaza");
+        check(rejected("/task", "name", "rm -rf"), "una tarea inexistente se rechaza");
+        check("Jos&#39;e &lt;b&gt;".equals(minicalypso.web.DashboardPage.esc("Jos'e <b>")), "el HTML se escapa al mostrarlo");
+    }
+
+    private static void fourEyes() {
+        DSConnection ds = Bootstrap.setup();
+        DashboardServer.execute("operador", "/scenario", form("id", "exportador-forward"));
+        Trade t = find(ds, "EXPORTADORA_PATAGONIA", "FXForward");
+        check(t != null && "operador".equals(t.getKeyword(Operations.ENTERED_BY)), "el trade guarda quien lo cargo");
+        String own = DashboardServer.execute("operador", "/approve", form("trade", String.valueOf(t.getId())));
+        check(own.startsWith("No se puede aprobar") && t.getKeyword("Approver") == null, "quien carga no puede aprobar");
+        DashboardServer.execute("supervisora", "/approve", form("trade", String.valueOf(t.getId())));
+        check("supervisora".equals(t.getKeyword("Approver")), "otra persona si puede aprobar");
+        String selfVerify = DashboardServer.execute("operador", "/trade-action",
+                form("trade", String.valueOf(t.getId()), "action", Status.VERIFY));
+        check(selfVerify.startsWith("No se puede verificar") && Status.PENDING.equals(t.getStatus()),
+                "quien carga no puede verificar");
+        DashboardServer.execute("backoffice", "/trade-action", form("trade", String.valueOf(t.getId()), "action", Status.VERIFY));
+        check(Status.VERIFIED.equals(t.getStatus()), "back office verifica despues de la aprobacion");
+    }
+
+    private static boolean rejected(String path, String... kv) {
+        try {
+            DashboardServer.execute("admin", path, form(kv));
+            return false;
+        } catch (BadRequest e) {
+            return true;
+        }
+    }
+
+    private static Map<String, String> form(String... kv) {
+        Map<String, String> m = new HashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) {
+            m.put(kv[i], kv[i + 1]);
+        }
+        return m;
     }
 
     private static Trade find(DSConnection ds, String counterparty, String type) {
