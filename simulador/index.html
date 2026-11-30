@@ -3,29 +3,29 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: barra superior fija + pestañas por área del banco; cada pestaña es una pantalla de trabajo con su explicación al costado. */
 :root{
-  --bg:#eef2f0; --surface:#ffffff; --sunk:#f5f8f6; --ink:#15241f; --muted:#5a6a64; --line:#d5ded9;
-  --accent:#1d6a53; --accent-ink:#ffffff; --accent-soft:#dcede6;
-  --info:#2b5896; --info-soft:#e0e9f6; --warn:#9a5c00; --warn-soft:#fbeed6;
+  --bg:#f2f4f7; --surface:#ffffff; --sunk:#f6f8fa; --ink:#15202c; --muted:#5a6676; --line:#d7dde5;
+  --accent:#1e4a7a; --accent-ink:#ffffff; --accent-soft:#e2eaf4;
+  --info:#3d5a80; --info-soft:#e6ecf3; --warn:#9a5c00; --warn-soft:#fbeed6;
   --bad:#ad3329; --bad-soft:#f8e0dc; --good:#237339; --good-soft:#dff1e3;
-  --shadow:0 1px 2px rgba(20,40,32,.06),0 4px 14px rgba(20,40,32,.06);
-  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --shadow:0 1px 2px rgba(16,28,44,.06);
+  --f-display:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
   --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0e1513; --surface:#15201c; --sunk:#111a17; --ink:#e3ece8; --muted:#94a69f; --line:#2a3833;
-  --accent:#62c29f; --accent-ink:#0a1511; --accent-soft:#183a2f;
-  --info:#8db4ea; --info-soft:#1a2a40; --warn:#e5ab52; --warn-soft:#382a12;
+  --bg:#0f141a; --surface:#161d25; --sunk:#12181f; --ink:#e3e8ee; --muted:#96a2b0; --line:#2a3440;
+  --accent:#86b3e3; --accent-ink:#0b1420; --accent-soft:#1b2b3e;
+  --info:#9fb6d4; --info-soft:#1c2633; --warn:#e5ab52; --warn-soft:#382a12;
   --bad:#f0857a; --bad-soft:#3d1c19; --good:#79cf8c; --good-soft:#173322;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0e1513; --surface:#15201c; --sunk:#111a17; --ink:#e3ece8; --muted:#94a69f; --line:#2a3833;
-  --accent:#62c29f; --accent-ink:#0a1511; --accent-soft:#183a2f;
-  --info:#8db4ea; --info-soft:#1a2a40; --warn:#e5ab52; --warn-soft:#382a12;
+  --bg:#0f141a; --surface:#161d25; --sunk:#12181f; --ink:#e3e8ee; --muted:#96a2b0; --line:#2a3440;
+  --accent:#86b3e3; --accent-ink:#0b1420; --accent-soft:#1b2b3e;
+  --info:#9fb6d4; --info-soft:#1c2633; --warn:#e5ab52; --warn-soft:#382a12;
   --bad:#f0857a; --bad-soft:#3d1c19; --good:#79cf8c; --good-soft:#173322;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25); color-scheme:dark}
 *{box-sizing:border-box}
@@ -47,7 +47,7 @@ p{margin:0}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:10px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
-.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 15px var(--f-display)}
+.logo{width:34px;height:34px;border-radius:4px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 15px var(--f-display)}
 .brand b{font-family:var(--f-display);font-size:1.08rem;display:block;line-height:1.1}
 .brand span{font-size:.78rem;color:var(--muted)}
 .pill{display:flex;flex-direction:column;padding:3px 12px;border-left:1px solid var(--line)}
@@ -67,7 +67,7 @@ main{padding-block:26px 120px}
 .head p{max-width:68ch;color:var(--muted);margin-top:6px}
 
 /* surfaces */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;box-shadow:var(--shadow);min-width:0}
 .card.flat{box-shadow:none}
 .sunk{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
 .grid{display:grid;gap:16px}
@@ -82,7 +82,7 @@ main{padding-block:26px 120px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* buttons */
-.btn{appearance:none;font:600 .9rem var(--f-body);border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:6px;line-height:1.2;text-align:left}
+.btn{appearance:none;font:600 .9rem var(--f-body);border-radius:4px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:6px;line-height:1.2;text-align:left}
 .btn:hover{border-color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.primary:hover{filter:brightness(1.08)}
@@ -106,7 +106,7 @@ main{padding-block:26px 120px}
 .s-MATURED,.s-NETEADA{background:var(--sunk);color:var(--muted)}
 
 /* tables */
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:.88rem}
 th{font:600 .72rem var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:9px 12px;background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -240,21 +240,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-bet
 [hidden]{display:none!important}
 #tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}
 body:not(.help) :is(.head p,.why,.card p.small.muted,.note,.xh){display:none}
-.banner{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 50%,var(--info)));color:var(--accent-ink);border-radius:18px;padding:28px;display:grid;grid-template-columns:minmax(0,1.4fr) auto;gap:22px;align-items:center;box-shadow:var(--shadow)}
-.banner h1{color:inherit;font-size:clamp(2rem,4.5vw,3.1rem)}
-.banner p{opacity:.92;max-width:50ch;margin-top:8px;font-size:1.05rem}
-.banner .btn{border-color:transparent}
-.banner .btn.inv{background:var(--accent-ink);color:var(--accent)}
-.banner .btn.gl{background:color-mix(in srgb,var(--accent-ink) 16%,transparent);color:var(--accent-ink)}
-.banner .btn.gl:hover{background:color-mix(in srgb,var(--accent-ink) 28%,transparent)}
-.quick{display:flex;flex-direction:column;gap:8px}
-.quick .btn{justify-content:flex-start}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tile{appearance:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s;min-width:0}
-.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
-.ib,.pib{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:1.15rem}
+.tile{appearance:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow);transition:border-color .15s;min-width:0}
+.tile:hover{border-color:var(--accent)}
+.ib,.pib{width:32px;height:32px;border-radius:4px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:1.15rem}
 .tile.w .ib{background:var(--warn-soft);color:var(--warn)} .tile.i .ib{background:var(--info-soft);color:var(--info)}
-.tile b{font:500 2rem/1.1 var(--f-mono);letter-spacing:-.02em;overflow-wrap:anywhere}
+.tile b{font:500 1.55rem/1.15 var(--f-mono);letter-spacing:-.02em;overflow-wrap:anywhere}
 .tile>span:not(.ib){font-size:.84rem;color:var(--muted)}
 .tile em{font-style:normal;font-size:.78rem;color:var(--accent);font-weight:600;display:inline-flex;gap:4px;align-items:center;margin-top:2px}
 .pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -267,25 +258,13 @@ body:not(.help) :is(.head p,.why,.card p.small.muted,.note,.xh){display:none}
 .pstage b{font:600 .84rem/1.2 var(--f-body)}
 .pstage[aria-pressed="true"] .dotc{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .pinfo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:12px;padding:12px 14px}
-.helpbar{appearance:none;cursor:pointer;font:600 .9rem var(--f-body);color:var(--info);background:var(--info-soft);border:1px dashed var(--info);border-radius:12px;padding:12px 14px;display:flex;gap:8px;align-items:center;justify-content:center}
+.helpbar{appearance:none;cursor:pointer;font:500 .86rem var(--f-body);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;gap:8px;align-items:center;justify-content:center}
 .dv{position:relative;height:10px;background:var(--sunk);border-radius:99px;min-width:90px}
 .dv::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
 .dv i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--good)}
 .dv i.neg{background:var(--bad)}
-@media (max-width:760px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}.pstage:nth-child(3)::after{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.banner{grid-template-columns:1fr;padding:20px}#h-help{display:none}}
+@media (max-width:760px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}.pstage:nth-child(3)::after{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#h-help{display:none}}
 
-/* sistemas */
-.filters{display:flex;flex-wrap:wrap;gap:6px}
-.fbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 .84rem var(--f-body);padding:6px 12px;border-radius:99px;cursor:pointer}
-.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.sys{display:flex;flex-direction:column;gap:10px}
-.sys .top2{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.sys .vendor{font-size:.8rem;color:var(--muted)}
-.sys .rank{font:600 .78rem var(--f-mono);color:var(--accent)}
-.sys dl{display:grid;grid-template-columns:1fr;gap:2px 0;margin:0;font-size:.86rem}
-.sys dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-top:6px}
-.sys dd{margin:0}
-.sys.open{outline:2px solid var(--accent);outline-offset:-1px}
 /* actos */
 .acts{display:flex;flex-direction:column;gap:10px}
 .actb{appearance:none;width:100%;text-align:left;cursor:pointer;background:none;border:0;color:var(--ink);font:inherit;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:0}
@@ -303,27 +282,16 @@ body:not(.help) :is(.head p,.why,.card p.small.muted,.note,.xh){display:none}
 .role b{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
 .role.c b{color:var(--good)} .role.p b{color:var(--info)}
 .q{font-size:.88rem;border-left:3px solid var(--warn);padding:4px 10px;background:var(--warn-soft);border-radius:0 8px 8px 0}
-/* asistente */
-.chat{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;padding:4px}
-.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.user{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
-.msg.assistant{align-self:flex-start;background:var(--sunk);border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg small{display:block;font:500 .7rem var(--f-mono);color:var(--muted);margin-bottom:3px;white-space:normal}
-textarea{font:500 .95rem var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:76px;resize:vertical}
-.sugs{display:flex;flex-wrap:wrap;gap:6px}
-.status-ai{display:flex;gap:8px;align-items:center;font-size:.84rem}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
-.dot.on{background:var(--good)} .dot.off{background:var(--warn)}
 </style>
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><div class="logo" aria-hidden="true">MC</div><div><b>Mini Calypso · Mesa Pyme</b><span>Banco ficticio · simulación educativa</span></div></div>
+    <div class="brand"><div class="logo" aria-hidden="true">MC</div><div><b>Mini Calypso · Mesa Pyme</b></div></div>
     <div class="pill keep"><small>Fecha del sistema</small><b id="h-date"></b></div>
     <div class="pill"><small>Dólar spot</small><b id="h-spot"></b></div>
     <div class="pill"><small>Tasa pesos / dólar</small><b id="h-rates"></b></div>
     <button class="btn sm" data-act="help" id="h-help" type="button"></button>
-    <button class="btn primary sm" data-act="tour-start" type="button">Recorrido guiado</button>
+    <button class="btn sm" data-act="tour-start" type="button">Recorrido guiado</button>
   </div>
   <nav class="tabs" aria-label="Pantallas"><div class="wrap" id="tabs"></div></nav>
 </header>
@@ -335,7 +303,7 @@ textarea{font:500 .95rem var(--f-body);color:var(--ink);background:var(--surface
 <script>
 'use strict';
 /* ====================== Constantes y datos de referencia ====================== */
-const START='2026-11-27', THRESHOLD=75000, SPREAD=0.003, BOOK='PYMES_BA';
+const START=(()=>{const d=new Date(),u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),w=u.getUTCDay();if(w===6)u.setUTCDate(u.getUTCDate()+2);if(w===0)u.setUTCDate(u.getUTCDate()+1);return u.toISOString().slice(0,10);})(), THRESHOLD=75000, SPREAD=0.003, BOOK='PYMES_BA';
 const LES=[
  {code:'IMPORTADORA_DEL_SUR',name:'Importadora del Sur SRL',ini:'IS',limit:200000,rubro:'Importa repuestos de autos de Brasil y EE.UU. Le paga a sus proveedores en dólares.'},
  {code:'EXPORTADORA_PATAGONIA',name:'Exportadora Patagonia SA',ini:'EP',limit:300000,rubro:'Exporta frutas finas. Cobra en dólares y paga sueldos en pesos.'},
@@ -382,7 +350,7 @@ const ROLES=[
  ['Back office','Verifica, carga instrucciones de pago (SDI) y sigue las transferencias.','Operaciones · Cierre del día'],
  ['Riesgo','Fija y controla los límites de crédito.','Riesgo'],
  ['Contabilidad','Revisa los asientos de cada pago.','Operaciones (detalle)'],
- ['Soporte / desarrollo (el puesto de Java)','Programa reglas, engines y tareas, y resuelve incidentes.','Actividad']
+ ['Soporte / desarrollo','Programa reglas, engines y tareas, y resuelve incidentes.','Actividad']
 ];
 const STATUS_TXT={
  PENDING:'Está cargada pero nadie la controló todavía. No generó pagos ni avisos.',
@@ -438,8 +406,8 @@ const S=dt=>dt.toISOString().slice(0,10);
 const addDays=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return S(d);};
 const addMonths=(s,n)=>{const d=D(s),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return S(d);};
 const diff=(a,b)=>Math.round((D(b)-D(a))/86400000);
-const DF=new Intl.DateTimeFormat('es-AR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-const DFS=new Intl.DateTimeFormat('es-AR',{day:'numeric',month:'short',timeZone:'UTC'});
+const DF=new Intl.DateTimeFormat('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+const DFS=new Intl.DateTimeFormat('es-AR',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
 const fd=s=>DF.format(D(s)), fds=s=>DFS.format(D(s));
 const N0=new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}), N2=new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const n0=x=>N0.format(x), n2=x=>N2.format(x);
@@ -450,7 +418,7 @@ const r2=x=>Math.round(x*100)/100;
 const $=id=>document.getElementById(id);
 
 /* ====================== Estado ====================== */
-let st, ui={tab:'inicio',sel:null,stage:0,scen:null,tour:null,tourDone:{},tourIds:{},cat:'Todos',sys:null,act:null,aiDraft:'',help:(()=>{try{return localStorage.getItem('mc-help')==='1';}catch(e){return false;}})(),
+let st, ui={tab:'inicio',sel:null,stage:0,scen:null,tour:null,tourDone:{},tourIds:{},act:null,help:(()=>{try{return localStorage.getItem('mc-help')==='1';}catch(e){return false;}})(),
  form:{le:'IMPORTADORA_DEL_SUR',mod:'forward',buy:true,usd:50000,days:90,ars:20000000,tdDays:30,tdRate:22,loanAmt:30000000,cuotas:6,loanRate:32}};
 function fresh(){
  st={date:START,spot:1605,baseSpot:1605,rates:{USD:0.039,ARS:0.24},les:LES.map(l=>({...l})),sdis:new Set(),
@@ -607,7 +575,7 @@ function fixLimit(leCode,need,tradeId){const L=le(leCode);const old=L.limit;L.li
  log('refdata',`Riesgo amplió el límite de ${L.name}`,`De USD ${n0(old)} a USD ${n0(L.limit)}.`);return retry(tradeId);}
 function retry(id){const t=tradeById(id);if(!t||t.status!=='PENDING')return [];const e=apply(t,'VERIFY');
  toast(e.length?`Todavía no pasa: ${e.map(x=>x.rule).join(', ')}`:`Trade ${id} verificado. Se armaron sus pagos y la confirmación.`);return e;}
-function shock(){st.spot=Math.round(st.spot*1.10);log('market','Devaluación del 10%',`Dólar spot: ${n0(st.spot)}.`);taskMTM();toast(`El dólar pasó a $ ${n0(st.spot)}. Se revaluó la cartera.`);}
+function shock(){st.spot=Math.round(st.spot*1.10);log('market','Escenario de estrés: dólar +10%',`Dólar spot: ${n0(st.spot)}.`);taskMTM();toast(`El dólar pasó a $ ${n0(st.spot)}. Se revaluó la cartera.`);}
 function unshock(){st.spot=st.baseSpot;log('market','Mercado restaurado',`Dólar spot: ${n0(st.spot)}.`);taskMTM();toast('Mercado restaurado.');}
 function seed(){fresh();runScenario('plazo-fijo');runScenario('prestamo');runScenario('importador-spot');
  const td=st.trades.find(t=>t.product.kind==='TD');apply(td,'CONFIRM');taskMTM();ui.scen=null;st.example=true;}
@@ -628,78 +596,11 @@ const TOUR=[
   do(){fixSdi('CAFE_EL_PUERTO','USD',ui.tourIds.cafe);},done:'Ahora sí: VERIFIED.'},
  {tab:'cierre',target:'eod-actions',title:'Cierre del día',text:'Cada noche corren tareas automáticas. Al llegar la fecha de pago, la liquidación mueve la plata, se manda el MT103 por SWIFT y se registra el asiento contable.',doLabel:'Avanzar hasta el próximo pago',
   do(){advanceNext();},done:'Mirá el resultado del cierre: pagos liquidados y mensajes enviados.'},
- {tab:'cierre',target:'market',title:'¿Y si se devalúa el peso?',text:'Probá una devaluación del 10%. Los seguros de cambio cambian de valor para el banco y los préstamos en pesos pesan menos en dólares contra el límite.',doLabel:'Devaluar el peso 10%',
+ {tab:'cierre',target:'market',title:'Escenario de estrés',text:'Probá una suba del dólar del 10%. Los seguros de cambio cambian de valor para el banco y los préstamos en pesos pesan menos en dólares contra el límite.',doLabel:'Aplicar dólar +10%',
   do(){shock();},done:'Pasá a Riesgo para ver el efecto.'},
  {tab:'riesgo',target:'risk',title:'Recorrido terminado',text:'Ya viste el ciclo completo. Ahora podés cargar tus propias operaciones en "Nueva operación" o tocar cualquier operación para ver su detalle.'}
 ];
 function tourGo(i){ui.tour=i;const s=TOUR[i];if(s.sel){const id=s.sel();if(id)ui.sel=id;}go(s.tab,true);}
-
-/* ====================== Sistemas del mercado ====================== */
-const CATS=['Todos','Mercados de capitales','Tesorería','Préstamos','Commodities','Inversiones','Core bancario'];
-const SYSTEMS=[
- {id:'calypso',name:'Calypso',vendor:'Adenza · grupo Nasdaq',cat:'Mercados de capitales',usan:'Bancos, tesorerías, cámaras de compensación.',
-  fuerte:'De punta a punta y para muchos productos: carga del trade, workflow, pagos, mensajes SWIFT, contabilidad, colateral y riesgo.',
-  tec:'Java. Se extiende con código propio en paquetes calypsox: reglas de workflow, engines, mensajes y scheduled tasks. Base Oracle o SQL Server.',
-  demo:'Es el que imita esta demo: Trade, WfTradeRule, BOTransfer, BOMessage, BOPosting y Scheduled Task.',tab:'operaciones',
-  tip:'Es el modelo de esta demo: el ciclo completo de la operación en un solo sistema.'},
- {id:'murex',name:'Murex MX.3',vendor:'Murex · Francia',cat:'Mercados de capitales',usan:'Bancos grandes, tesorerías, también energía.',
-  fuerte:'Trading y riesgo de mercado para muchos productos, muy fuerte en derivados y en reportes regulatorios.',
-  tec:'Mucha configuración: workflows, reportes con su datamart en SQL y desarrollos en Java alrededor.',
-  demo:'Mismo ciclo que Calypso; cambian los nombres. Lo más cercano en la demo es la pestaña Riesgo (valuación).',tab:'riesgo',
-  tip:'Es el competidor directo de Calypso: los conceptos son los mismos, cambian las pantallas.'},
- {id:'summit',name:'Finastra Summit',vendor:'Finastra · ex Misys, Reino Unido',cat:'Mercados de capitales',usan:'Bancos medianos y grandes.',
-  fuerte:'Tesorería y derivados de tasa de punta a punta.',
-  tec:'Núcleo en C/C++ con su propio kit de personalización, SQL e integraciones por mensajería.',
-  demo:'Equivale a Operaciones más Cierre del día: deals, flujos y liquidación.',tab:'cierre',
-  tip:'Las migraciones de Summit a Calypso o Murex son proyectos frecuentes.'},
- {id:'kondor',name:'Finastra Kondor',vendor:'Finastra',cat:'Tesorería',usan:'Bancos regionales y medianos.',
-  fuerte:'Mesa de tesorería: cambios, money market y bonos, con posición en tiempo real.',
-  tec:'Configuración e integraciones; el foco está en el front office.',
-  demo:'Lo más parecido es Nueva operación: cargar FX spot y forwards con precio en vivo.',tab:'operar',
-  tip:'Muestra la diferencia entre un sistema de front office y uno de punta a punta.'},
- {id:'loaniq',name:'Finastra Loan IQ',vendor:'Finastra',cat:'Préstamos',usan:'Bancos que dan préstamos comerciales y sindicados.',
-  fuerte:'Ciclo completo del préstamo: desembolsos, cuotas, tasa variable, comisiones, banco agente.',
-  tec:'Java, con API y scripting para extenderlo; mucha integración con contabilidad y pagos.',
-  demo:'Probá el préstamo del Taller Metalúrgico: cuotas por sistema alemán y control de límite.',tab:'clientes',
-  tip:'Especialista en préstamos: devengamiento de intereses y cronogramas de pago.'},
- {id:'frontarena',name:'FIS Front Arena',vendor:'FIS · Suecia, ex SunGard',cat:'Mercados de capitales',usan:'Bancos y brokers con trading de acciones y derivados.',
-  fuerte:'Trading en tiempo real, market making y derivados listados.',
-  tec:'Se extiende mucho con Python; también tiene integración por API.',
-  demo:'Equivale a Nueva operación y Riesgo, con precios de mercado en vivo.',tab:'riesgo',
-  tip:'No todo es Java: acá el lenguaje de extensión es Python.'},
- {id:'openlink',name:'ION Openlink Endur / Findur',vendor:'ION Group',cat:'Commodities',usan:'Energéticas, traders de commodities y tesorerías.',
-  fuerte:'Endur para energía y commodities (gas, petróleo, electricidad); Findur para tesorería financiera.',
-  tec:'Extensiones en Java o .NET con su API OpenComponents.',
-  demo:'Mismo ciclo de vida del trade; cambian los productos (contratos físicos de energía).',tab:'operaciones',
-  tip:'ION es un grupo que compró muchos sistemas: Openlink, Wallstreet, Fidessa, entre otros.'},
- {id:'wallstreet',name:'ION Wallstreet Suite',vendor:'ION Group',cat:'Tesorería',usan:'Tesorerías de grandes empresas, bancos y bancos centrales.',
-  fuerte:'Gestión de tesorería: liquidez, deuda, inversiones y riesgo.',
-  tec:'Configuración e integraciones con ERP (SAP) y SWIFT.',
-  demo:'Equivale al plazo fijo y al cierre diario: liquidez, vencimientos y pagos.',tab:'cierre',
-  tip:'Del lado empresa, la tesorería es igual a la del banco pero mirada al revés.'},
- {id:'simcorp',name:'SimCorp Dimension',vendor:'SimCorp · Dinamarca, grupo Deutsche Börse',cat:'Inversiones',usan:'Administradoras de fondos, aseguradoras y fondos de pensión.',
-  fuerte:'De punta a punta para inversiones: cartera, órdenes, cumplimiento y contabilidad de fondos.',
-  tec:'Mucha configuración, reportes y APIs de integración.',
-  demo:'La valuación de cartera (NPV) de la pestaña Riesgo es la base de lo que hace un fondo cada día.',tab:'riesgo',
-  tip:'La contabilidad de un fondo gira alrededor del valor de cuotaparte, no del balance de un banco.'},
- {id:'temenos',name:'Temenos Transact',vendor:'Temenos · Suiza, ex T24',cat:'Core bancario',usan:'Bancos minoristas y comerciales, con mucha presencia en Latinoamérica.',
-  fuerte:'El corazón del banco: clientes, cuentas, depósitos, préstamos y contabilidad general.',
-  tec:'Históricamente jBASE e Infobasic; hoy también Java y APIs, con mucha parametrización.',
-  demo:'Calypso le manda los asientos al core o al mayor general: mirá la pestaña Contabilidad.',tab:'contable',
-  tip:'Calypso no reemplaza al core bancario: le pasa los asientos y los pagos.'}
-];
-const TERMS=[
- ['Operación con el cliente','Trade','Deal o contrato'],
- ['Qué se operó','Product','Instrumento o tipología'],
- ['Contraparte','LegalEntity','Counterparty'],
- ['A qué cuenta se paga','SDI','SSI (instrucciones estándar)'],
- ['Estados y aprobaciones','Workflow + WfTradeRule','Workflow o proceso de validación'],
- ['Pagos y cobros','BOTransfer','Cashflow o settlement'],
- ['Avisos al cliente y pagos SWIFT','BOMessage (MT103, MT300)','Confirmations y payments'],
- ['Asiento contable','BOPosting · Accounting Engine','Accounting entries'],
- ['Procesos nocturnos','Scheduled Task','Batch o procesos de fin de día'],
- ['Cuánto vale hoy','NPV (pricer)','MTM o valuación']
-];
 
 /* ====================== Actos económicos ====================== */
 const fwdBase=(spot,days)=>{const t=days/365;return spot*(1+st.rates.ARS*t)/(1+st.rates.USD*t);};
@@ -789,64 +690,8 @@ function trialBalance(){const m=new Map();
  st.postings.forEach(x=>{[[x.debit,'d'],[x.credit,'h']].forEach(([a,s])=>{const k=a+'|'+x.ccy;const o=m.get(k)||{acc:a,ccy:x.ccy,d:0,h:0};o[s]+=x.amount;m.set(k,o);});});
  return [...m.values()].sort((a,b)=>a.ccy.localeCompare(b.ccy)||a.acc.localeCompare(b.acc));}
 
-/* ====================== Asistente IA ====================== */
-const ai={s:null,ready:false,msgs:[],busy:false,offlineWhy:'',ctrl:null};
-const sampleP=(window.claude&&typeof window.claude.use==='function')?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
-sampleP.then(s=>{ai.s=s;ai.ready=true;if(!s)ai.offlineWhy='Esta vista no tiene acceso a la IA de Claude.';if(ui.tab==='ia')render();});
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-const FAQ=[
- {k:['calypso','que es'],a:'Calypso es un sistema de punta a punta para mercados de capitales. Un banco carga ahí cada operación (cambios, tasas, bonos, préstamos), la valida con un workflow, genera los pagos y los mensajes SWIFT, y produce los asientos contables. Está hecho en Java y se personaliza con código propio en paquetes calypsox.'},
- {k:['workflow','regla','check','update','transicion'],a:'El workflow define los estados de un trade (PENDING, VERIFIED, CONFIRMED…) y las transiciones permitidas. En cada transición corren reglas: check() valida y puede frenar; update() modifica el trade después de pasar. Una validación va en check(), con un mensaje claro para back office y tests de cada caso.'},
- {k:['sdi','ssi','instruccion'],a:'SDI (Settlement Delivery Instructions) son las instrucciones de pago: a qué cuenta pagarle al cliente y de cuál cobrarle, por moneda. Sin SDI el sistema no sabe a dónde mandar la plata, así que la operación no puede avanzar. En la demo lo ves con Café El Puerto.'},
- {k:['netting','neteo','netear'],a:'Netting es juntar los pagos del mismo cliente, misma moneda y misma fecha valor en una sola transferencia neta. Baja el costo y el riesgo de liquidación. Ojo: la contabilidad sigue siendo por operación, y si se cancela una, el neto se tiene que desarmar.'},
- {k:['mt103','swift','mt300','mensaje'],a:'SWIFT es la red de mensajes entre bancos. MT103 es un pago a un cliente; MT300 es la confirmación de una operación de cambio entre bancos; MT202 es un pago entre bancos. En Calypso son BOMessage que genera el engine de mensajes. La industria está migrando al formato ISO 20022 (mensajes MX).'},
- {k:['devengado','devengamiento','accrual','percibido'],a:'Devengado: el interés se reconoce día a día aunque se cobre o pague al final. Percibido: se registra recién cuando entra o sale la plata. Los bancos contabilizan por devengado. Ejemplo: un plazo fijo de ARS 20 M al 22% devenga unos ARS 12.055 por día.'},
- {k:['mtm','valuacion','npv','valor razonable','mark to market'],a:'MTM (mark to market) es valuar cada operación viva a precios de hoy. El NPV es el valor presente de lo que se va a cobrar menos lo que se va a pagar. Cada día se registra la diferencia contra el día anterior en resultados.'},
- {k:['forward','seguro de cambio','paridad'],a:'Un forward fija hoy el precio de una compra o venta de dólares a futuro. Se calcula con paridad de tasas: F = spot × (1 + tasa ARS × t) ÷ (1 + tasa USD × t). Como el peso paga más tasa, el dólar futuro es más caro que el spot.'},
- {k:['bigdecimal','double','redondeo','half_even'],a:'Para plata se usa BigDecimal y no double, porque double es binario y no representa bien decimales como 0,1. Se fija la escala y el modo de redondeo (HALF_EVEN, o el que pida la regla de negocio). Un centavo de error por operación, en miles de operaciones, descuadra la contabilidad.'},
- {k:['asiento','posting','partida doble','debe','haber'],a:'Cada pago liquidado genera un asiento de partida doble: una cuenta al debe y otra al haber por el mismo monto. En Calypso es un BOPosting que genera el Accounting Engine según reglas contables por producto y evento. Los asientos no se borran: se revierten con el inverso.'},
- {k:['scheduled task','cierre','batch','fin de dia','eod'],a:'Las Scheduled Tasks son los procesos programados, sobre todo los del cierre diario: valuación, vencimientos, netting, liquidación, revaluación y reportes. El orden importa, y cada tarea tiene que poder reprocesarse sin duplicar.'},
- {k:['engine','evento','psevent','event server'],a:'Cada cambio publica un evento (PSEvent) en el Event Server. Los engines están suscriptos y reaccionan: el de transferencias genera pagos, el de mensajes arma los SWIFT, el contable los asientos. Si un engine se cae, los eventos quedan pendientes y se reprocesan cuando vuelve.'},
- {k:['t+2','fecha valor','spot'],a:'T+2 significa que la operación se paga dos días hábiles después de pactarla. Existe para dar tiempo a confirmar y mover los fondos entre bancos y zonas horarias. El asiento y el pago van con fecha valor, no con fecha de operación.'},
- {k:['cuatro ojos','aprobacion','supervisor','four eyes'],a:'Control de cuatro ojos: una operación que supera cierto monto la tiene que aprobar otra persona distinta de quien la cargó. En la demo el tope es USD 75.000.'},
- {k:['aleman','frances','cuota','amortizacion'],a:'Sistema alemán: capital fijo en cada cuota y el interés sobre el saldo, así que la cuota baja. Sistema francés: cuota constante; al principio es casi todo interés y al final casi todo capital.'},
- {k:['limite','credito','exposicion'],a:'El límite de crédito es cuánto está dispuesto a perder el banco con un cliente si no cumple. Un préstamo usa el saldo pendiente; un forward, una parte del nominal; un plazo fijo no usa porque el que debe es el banco.'},
- {k:['migracion','upgrade','version'],a:'En una migración de versión los riesgos son: código propio que usa APIs que cambiaron, cambios de comportamiento silenciosos y la migración de datos. La clave es comparar en automático los resultados de la versión vieja y la nueva con las mismas operaciones.'},
- {k:['ia','inteligencia artificial','chatgpt','claude'],a:'La IA sirve para código repetitivo, tests, consultas SQL y entender código ajeno. Límites: no conoce la configuración del cliente, puede inventar métodos y no garantiza que un cálculo financiero esté bien. Nunca se pegan datos del banco en una herramienta externa si la política no lo permite.'}
-];
-function offlineAnswer(q){const n=norm(q);
- const KEYS={calypso:['calypso'],murex:['murex','mx.3'],summit:['summit'],kondor:['kondor'],loaniq:['loan iq','loaniq'],frontarena:['front arena','frontarena'],openlink:['openlink','endur','findur'],wallstreet:['wallstreet'],simcorp:['simcorp'],temenos:['temenos','t24','transact']};
- const sys=SYSTEMS.filter(s=>KEYS[s.id].some(k=>n.includes(k)));
- if(sys.length)return sys.map(s=>`${s.name} (${s.vendor})\nPara qué: ${s.fuerte}\nQuién lo usa: ${s.usan}\nCómo se programa: ${s.tec}\nClave: ${s.tip}`).join('\n\n')+(sys.length>1?'\n\nEn común: todos cubren el ciclo de la operación (carga, validación, pago, contabilidad y valuación). Cambian el foco y los nombres de los objetos.':'');
- let best=null,score=0;FAQ.forEach(f=>{const s=f.k.filter(k=>n.includes(k)).length;if(s>score){score=s;best=f;}});
- return best?best.a:'No tengo una respuesta guardada para eso. Probá con palabras como: workflow, SDI, netting, MT103, devengado, MTM, forward, BigDecimal, asiento, scheduled task, migración, o el nombre de un sistema (Murex, Summit, Temenos…).';}
-function stateSummary(){const by={};st.trades.forEach(t=>by[t.status]=(by[t.status]||0)+1);
- return `Fecha de la demo: ${st.date}. Dólar spot ${st.spot}. Tasas ARS ${st.rates.ARS*100}% y USD ${st.rates.USD*100}%. Trades: ${Object.entries(by).map(([k,v])=>k+' '+v).join(', ')||'ninguno'}. `+
-  st.trades.slice(0,12).map(t=>`#${t.id} ${pname(t.product)} ${le(t.le).name} ${t.status}`).join('; ')+'.';}
-const AI_BASE='Sos el asistente de Mini Calypso, un simulador educativo de un sistema de mercados de capitales al estilo Calypso (trades, workflow, engines, transferencias, mensajes SWIFT, contabilidad y valuación). Explicás conceptos de negocio, contables y técnicos a quien lo esté usando. Respondé en español rioplatense, claro y concreto, en menos de 180 palabras salvo que pidan más, con un ejemplo numérico o de código corto si ayuda. Cuando hables de contabilidad, mostrá el asiento con debe y haber. Si no estás seguro de un detalle específico de un sistema (nombres de clases, versiones, firmas de métodos), decilo en vez de inventarlo. Texto plano, sin markdown con asteriscos.';
-async function aiSend(text,hidden){if(ai.busy)return;text=(text||'').trim();if(!text)return;
- ai.msgs.push({role:'user',text,hidden:!!hidden});
- if(!ai.s){ // modo sin conexión
-  const a=offlineAnswer(text);
-  ai.msgs.push({role:'assistant',text:a,src:'guardada'});render();scrollChat();return;}
- const sys=AI_BASE+' Estado actual del simulador: '+stateSummary();
- const hist=[];ai.msgs.filter(m=>m.src!=='error').forEach(m=>{const l=hist[hist.length-1];if(l&&l.role===m.role)l.content+='\n\n'+m.text;else hist.push({role:m.role,content:m.text});});
- while(hist.length&&hist[0].role!=='user')hist.shift();
- hist[0]={role:'user',content:sys+'\n\n'+hist[0].content};
- const msg={role:'assistant',text:'Pensando…',src:'IA de Claude'};ai.msgs.push(msg);ai.busy=true;ai.ctrl=new AbortController();render();scrollChat();
- try{const r=await ai.s(hist,{cache:false,signal:ai.ctrl.signal,modelTier:'quick',onText:({text})=>{msg.text=text;const el=$('ai-live');if(el){el.textContent=text;scrollChat();}}});
-  msg.text=r.text||msg.text;}
- catch(e){const c=e&&e.code;
-  if(c==='not_granted'){ai.s=null;ai.offlineWhy='No se dio permiso para usar la IA. Sigo con respuestas guardadas.';msg.text=offlineAnswer(text);msg.src='guardada';}
-  else if(c==='rate_limited'){msg.text='La IA está recibiendo muchas consultas. Esperá un minuto y probá de nuevo.';msg.src='error';}
-  else if(e&&e.name==='AbortError'){msg.text=(e.text||msg.text)+' [cortado]';}
-  else{msg.text='No pude obtener respuesta de la IA ('+(c||'error')+'). Respuesta guardada:\n'+offlineAnswer(text);msg.src='error';}}
- ai.busy=false;ai.ctrl=null;render();scrollChat();}
-function scrollChat(){const c=$('chat');if(c)c.scrollTop=c.scrollHeight;}
-function askAI(q){go('ia');aiSend(q);}
-
 /* ====================== Render ====================== */
-const TABS=[['inicio','Cómo funciona'],['clientes','Clientes'],['operar','Nueva operación'],['operaciones','Operaciones'],['cierre','Cierre del día'],['riesgo','Riesgo'],['contable','Contabilidad'],['sistemas','Sistemas'],['ia','IA'],['actividad','Actividad']];
+const TABS=[['inicio','Inicio'],['clientes','Clientes'],['operar','Nueva operación'],['operaciones','Operaciones'],['cierre','Cierre del día'],['riesgo','Riesgo'],['contable','Contabilidad'],['actividad','Actividad']];
 function go(tab,keepTour){ui.tab=tab;try{history.replaceState(null,'','#'+tab);}catch(e){}render();
  if(!keepTour)window.scrollTo({top:0});}
 function chip(s,txt){return `<span class="chip s-${esc(s)}">${esc(txt||s)}</span>`;}
@@ -856,7 +701,7 @@ function render(){
  const counts={operaciones:st.trades.length};
  document.body.classList.toggle('help',ui.help);$('h-help').innerHTML=ic('help')+(ui.help?' Ocultar explicaciones':' Mostrar explicaciones');$('h-help').setAttribute('aria-pressed',ui.help);
  $('tabs').innerHTML=TABS.map(([id,l])=>`<button class="tab" type="button" data-act="tab" data-tab="${id}" ${ui.tab===id?'aria-current="page"':''}>${ic(id)}${l}${counts[id]?`<span class="count">${counts[id]}</span>`:''}</button>`).join('');
- const V={inicio:vInicio,clientes:vClientes,operar:vOperar,operaciones:vOperaciones,cierre:vCierre,riesgo:vRiesgo,actividad:vActividad,contable:vContable,sistemas:vSistemas,ia:vIA}[ui.tab]||vInicio;
+ const V={inicio:vInicio,clientes:vClientes,operar:vOperar,operaciones:vOperaciones,cierre:vCierre,riesgo:vRiesgo,actividad:vActividad,contable:vContable}[ui.tab]||vInicio;
  $('view').innerHTML=`<div class="view">${V()}</div>`;
  if(ui.tab==='operar')updatePreview();
  renderTour();
@@ -869,8 +714,6 @@ const ICONS={
  cierre:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
  riesgo:'<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/>',
  contable:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 8h6"/>',
- sistemas:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
- ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
  actividad:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
  spot:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
  forward:'<path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/>',
@@ -891,11 +734,8 @@ function vInicio(){const s=STAGES[ui.stage];
  const cnt=[st.les.length,st.trades.length,pend.length,pays.length,st.transfers.filter(x=>x.status==='LIQUIDADA').length,st.postings.length];
  const sic=['clientes','operar','check','send','cierre','contable'];
  return `
- <section class="banner">
-  <div><h1>Mesa Pyme</h1><p>Un banco, cinco pymes y el ciclo completo de cada operación: se carga, se controla, se paga y se contabiliza.</p>
-   <div class="row" style="margin-top:16px"><button class="btn inv" type="button" data-act="tour-start">${ic('play')} Recorrido guiado · ${TOUR.length} pasos</button><button class="btn gl" type="button" data-act="tab" data-tab="clientes">${ic('clientes')} Simular un caso</button></div></div>
-  <div class="quick"><button class="btn gl" type="button" data-act="tab" data-tab="contable">${ic('contable')} Asientos contables</button><button class="btn gl" type="button" data-act="tab" data-tab="sistemas">${ic('sistemas')} 10 sistemas del mercado</button><button class="btn gl" type="button" data-act="tab" data-tab="ia">${ic('ia')} Preguntarle al asistente</button></div>
- </section>
+ <div class="head"><div><span class="eyebrow">Resumen del día · ${fd(st.date)}</span><h2>Mesa Pyme · Book ${BOOK}</h2></div>
+  <div class="row"><button class="btn sm" type="button" data-act="tab" data-tab="operar">${ic('operar')} Nueva operación</button><button class="btn sm" type="button" data-act="tab" data-tab="cierre">${ic('cierre')} Cierre del día</button></div></div>
 
  <section class="tiles">
   <button class="tile" type="button" data-act="tab" data-tab="operaciones"><span class="ib">${ic('operaciones')}</span><b>${live.length}</b><span>Operaciones vivas</span><em>Ver operaciones ${ic('arrow')}</em></button>
@@ -934,7 +774,7 @@ function resultCard(){if(!ui.scen)return '';const s=SCEN.find(x=>x.id===ui.scen.
   <div class="head"><div><span class="eyebrow">Resultado de la simulación · ${esc(le(s.le).name)}</span><h2>${s.title}</h2></div><button class="btn sm ghost" type="button" data-act="close-result">Ocultar este resultado</button></div>
   ${ui.scen.results.map(r=>{const t=tradeById(r.id);return `<div class="sunk stack"><div class="row" style="justify-content:space-between"><div class="row"><b>Trade ${t.id}</b>${chip(t.status)}<span class="muted small">${pname(t.product)} · ${mainAmount(t.product)}</span></div><button class="btn sm primary" type="button" data-act="open" data-id="${t.id}">Ver el detalle del trade ${t.id}</button></div>
    ${t.status==='PENDING'&&t.errors.length?errorsBlock(t):`<p class="small">${t.status==='VERIFIED'?'Pasó todos los controles y ya generó sus pagos y la confirmación.':esc(STATUS_TXT[t.status]||'')}</p>`}</div>`;}).join('')}
-  <p class="lesson"><b>Qué muestra este caso:</b> ${s.lesson}</p></section>`;}
+  <p class="lesson xh"><b>Qué muestra este caso:</b> ${s.lesson}</p></section>`;}
 function vClientes(){
  return `<div class="head"><div><h2>Clientes pyme del banco</h2><p>Cada cliente tiene un límite de crédito (lo máximo que el banco acepta arriesgar con él) e instrucciones de pago por moneda (SDI). Tocá el botón de cada caso para ver cómo el banco le resuelve una necesidad típica.</p></div></div>
  ${resultCard()}
@@ -1072,7 +912,7 @@ function vCierre(){const due=st.transfers.filter(x=>x.status==='PENDIENTE'&&x.da
    <span class="eyebrow">Mercado (PricingEnv)</span><h3>Los precios con los que se valúa todo</h3>
    <div class="calc"><div><span>Dólar spot</span><span class="num">$ ${n0(st.spot)}</span></div><div><span>Tasa anual en pesos</span><span class="num">${pct(st.rates.ARS)}</span></div><div><span>Tasa anual en dólares</span><span class="num">${pct(st.rates.USD)}</span></div><div class="tot"><span>Valor de la cartera para el banco</span><span class="num">ARS ${n0(tot)}</span></div></div>
    <p class="small muted">Probá una devaluación: los seguros de cambio cambian de valor y los préstamos en pesos ocupan menos límite en dólares.</p>
-   <div class="row"><button class="btn warn" type="button" data-act="shock">Devaluar el peso 10%</button>${st.spot!==st.baseSpot?`<button class="btn" type="button" data-act="unshock">Volver a $ ${n0(st.baseSpot)}</button>`:''}</div>
+   <div class="row"><button class="btn warn" type="button" data-act="shock">Escenario de estrés: dólar +10%</button>${st.spot!==st.baseSpot?`<button class="btn" type="button" data-act="unshock">Volver a $ ${n0(st.baseSpot)}</button>`:''}</div>
   </section>
  </div>
  <section class="stack"><h3>Las tareas, en el orden en que corren</h3>
@@ -1093,7 +933,6 @@ function vActividad(){const K={trade:['VERIFIED','Trade'],rule:['PENDING','Regla
  return `<div class="head"><div><h2>Actividad</h2><p>En Calypso cada cambio publica un evento (PSEvent) en el Event Server. Los engines están suscriptos y reaccionan. Este registro es lo que mira soporte cuando algo falla.</p></div></div>
  <section class="card"><div class="timeline">${[...st.log].reverse().slice(0,150).map(l=>`<div class="ev"><span class="num small">${fds(l.date)}</span><span>${chip(K[l.kind][0],K[l.kind][1])}</span><div><b class="small">${esc(l.title)}</b><p class="small muted">${esc(l.detail)}</p></div></div>`).join('')}</div></section>`;}
 
-function askBtn(q,label){return `<button class="btn sm ghost" type="button" data-act="ask" data-q="${esc(q)}">${label||'Preguntarle a la IA'}</button>`;}
 function vContable(){const A=actos(),groups=[...new Set(A.map(a=>a.g))],tb=trialBalance();
  const tot={};tb.forEach(r=>{tot[r.ccy]=tot[r.ccy]||{d:0,h:0};tot[r.ccy].d+=r.d;tot[r.ccy].h+=r.h;});
  return `<div class="head"><div><span class="eyebrow">Visión contable y técnica</span><h2>Actos económicos y sus asientos</h2>
@@ -1105,41 +944,15 @@ function vContable(){const A=actos(),groups=[...new Set(A.map(a=>a.g))],tb=trial
     <tr><td class="lbl">DEBE</td><td><b>${a.as[0][0]}</b> <span class="small muted">· ${a.as[0][1]}</span></td><td class="r num">${a.as[2]}</td></tr>
     <tr><td class="lbl">HABER</td><td class="h"><b>${a.as[1][0]}</b> <span class="small muted">· ${a.as[1][1]}</span></td><td class="r num">${a.as[2]}</td></tr></tbody></table></div>
    <p class="small"><span class="eyebrow">En el sistema</span><br><span class="mono">${a.sis}</span></p>
-   <div class="two"><div class="role c"><b>Visión contable</b>${a.c}</div><div class="role p"><b>Visión técnica</b>${a.p}</div></div>
+   <div class="two xh"><div class="role c"><b>Visión contable</b>${a.c}</div><div class="role p"><b>Visión técnica</b>${a.p}</div></div>
    ${a.note?`<p class="note">${a.note}</p>`:''}
-   <p class="q"><b>Para pensar:</b> ${a.q}</p>
-   <div class="row">${a.scen?`<button class="btn primary sm" type="button" data-act="scen-go" data-id2="${a.scen}">Simular este caso en la demo</button>`:''}${a.tab?`<button class="btn sm" type="button" data-act="tab" data-tab="${a.tab}">Ir a ${TABS.find(x=>x[0]===a.tab)[1]}</button>`:''}${askBtn(a.q,'Pedirle a la IA que me lo explique')}</div>
+   <p class="q xh"><b>Para pensar:</b> ${a.q}</p>
+   <div class="row">${a.scen?`<button class="btn primary sm" type="button" data-act="scen-go" data-id2="${a.scen}">Cargar este caso</button>`:''}${a.tab?`<button class="btn sm" type="button" data-act="tab" data-tab="${a.tab}">Ir a ${TABS.find(x=>x[0]===a.tab)[1]}</button>`:''}</div>
   </div>`:''}</article>`;}).join('')}</div></section>`).join('')}
  <section class="card stack" id="tb"><div class="sh row" style="justify-content:space-between"><h3>Balance de sumas y saldos de la demo</h3>${Object.entries(tot).map(([c,v])=>Math.abs(v.d-v.h)<0.01?chip('ok',c+': debe = haber'):chip('bad',c+': descuadre')).join(' ')}</div>
   <p class="small muted">Suma todos los asientos que generó el simulador. En partida doble, el total del debe tiene que ser igual al del haber en cada moneda: es el primer control que hace contabilidad y un buen test automático.</p>
   ${tb.length?`<div class="tbl"><table><thead><tr><th>Cuenta</th><th>Moneda</th><th class="r">Debe</th><th class="r">Haber</th><th class="r">Saldo</th></tr></thead><tbody>${tb.map(r=>`<tr><td>${esc(r.acc)}</td><td class="mono">${r.ccy}</td><td class="r num">${n0(r.d)}</td><td class="r num">${n0(r.h)}</td><td class="r num">${n0(r.d-r.h)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="muted small">Todavía no hay asientos: se generan al liquidar pagos.</p>`}
   <div class="row"><button class="btn primary sm" type="button" data-act="next">Avanzar hasta el próximo pago y contabilizar</button></div></section>`;}
-function vSistemas(){const list=SYSTEMS.filter(s=>ui.cat==='Todos'||s.cat===ui.cat);
- return `<div class="head"><div><span class="eyebrow">Contexto de mercado</span><h2>Los 10 sistemas financieros más usados</h2>
-  <p>Calypso no está solo. Estos son los sistemas que más aparecen en bancos, tesorerías y administradoras. Todos resuelven el mismo ciclo: cargar la operación, validarla, pagarla, contabilizarla y valuarla. Cambian los nombres y el foco.</p></div></div>
- <div class="filters" role="group" aria-label="Filtrar por tipo">${CATS.map(c=>`<button class="fbtn" type="button" data-act="cat" data-c="${c}" aria-pressed="${ui.cat===c}">${c}</button>`).join('')}</div>
- <div class="grid g3">${list.map(s=>{const i=SYSTEMS.indexOf(s)+1,open=ui.sys===s.id;return `<article class="card sys ${open?'open':''}" id="sys-${s.id}">
-  <div class="top2"><div><span class="rank">${String(i).padStart(2,'0')} · ${s.cat}</span><h3>${s.name}</h3><span class="vendor">${s.vendor}</span></div></div>
-  <p class="small">${s.fuerte}</p>
-  ${open?`<dl><dt>Quién lo usa</dt><dd>${s.usan}</dd><dt>Cómo se programa</dt><dd>${s.tec}</dd><dt>Dónde lo ves en la demo</dt><dd>${s.demo}</dd><dt>Clave</dt><dd>${s.tip}</dd></dl>
-   <div class="row"><button class="btn primary sm" type="button" data-act="tab" data-tab="${s.tab}">Ir a ${TABS.find(x=>x[0]===s.tab)[1]}</button>${askBtn(`Compará ${s.name} con Calypso: qué tienen en común y qué cambia.`,'Compararlo con Calypso usando la IA')}</div>`
-   :`<div class="row"><button class="btn sm" type="button" data-act="sys" data-id2="${s.id}">Ver detalle de ${s.name}</button></div>`}
- </article>`;}).join('')}</div>
- <section class="card stack"><h3>Mismo concepto, distinto nombre</h3><p class="small muted">Si entendés el concepto, cambiar de sistema es aprender vocabulario. Esta tabla traduce los términos de un sistema a otro.</p>
-  <div class="tbl"><table><thead><tr><th>Concepto</th><th>En Calypso</th><th>Cómo lo vas a escuchar en otros</th></tr></thead><tbody>${TERMS.map(t=>`<tr><td>${t[0]}</td><td class="mono">${t[1]}</td><td>${t[2]}</td></tr>`).join('')}</tbody></table></div>
-  <p class="note">En bancos de Argentina y la región también vas a cruzarte con cores bancarios regionales como Bantotal, Topaz o Cobis. Calypso o Murex se conectan a ellos para mandarles asientos y pagos.</p></section>`;}
-function vIA(){const on=!!ai.s;
- const sugs=['¿Qué diferencia hay entre Calypso y Murex?','Explicame el asiento de un forward cuando se valúa','¿Qué es una SDI y por qué frena la operación?','¿Qué hace el Accounting Engine?','Analizá el estado actual del simulador'];
- return `<div class="head"><div><span class="eyebrow">Asistente</span><h2>Preguntale al asistente</h2>
-  <p>Usa la IA de Claude con la cuenta de quien abre la página, sin costo extra. Si esta vista no tiene acceso, responde con explicaciones guardadas.</p></div></div>
- <section class="card stack">
-  <div class="row" style="justify-content:flex-end">
-   <span class="status-ai"><i class="dot ${!ai.ready?'':on?'on':'off'}"></i>${!ai.ready?'Conectando con la IA…':on?'IA de Claude conectada':esc(ai.offlineWhy||'Modo sin conexión')+' Respuestas guardadas.'}</span></div>
-  ${sugs.length?`<div class="sugs">${sugs.map(q=>`<button class="fbtn" type="button" data-act="ai-sug" data-q="${esc(q)}">${q}</button>`).join('')}</div>`:''}
-  <div class="chat" id="chat" aria-live="polite">${ai.msgs.filter(m=>!m.hidden).map((m,i,arr)=>`<div class="msg ${m.role}">${m.role==='assistant'?`<small>${esc(m.src||'')}</small>`:''}<span ${ai.busy&&i===arr.length-1&&m.role==='assistant'?'id="ai-live"':''}>${esc(m.text)}</span></div>`).join('')}</div>
-  <form class="stack" data-form="ai"><label class="small muted" for="ai-in">Tu pregunta</label><textarea id="ai-in" placeholder="Por ejemplo: ¿qué es el devengado?">${esc(ui.aiDraft||'')}</textarea>
-   <div class="row"><button class="btn primary" type="submit" ${ai.busy?'disabled':''}>Enviar pregunta</button>${ai.busy&&ai.ctrl?`<button class="btn" type="button" data-act="ai-stop">Cortar la respuesta</button>`:''}${ai.msgs.length?`<button class="btn ghost" type="button" data-act="ai-clear">Borrar la conversación</button>`:''}<span class="small muted">Ctrl + Enter también envía.</span></div></form>
- </section>`;}
 function renderTour(){const el=$('tour');if(ui.tour==null){el.hidden=true;return;}const i=ui.tour,s=TOUR[i];el.hidden=false;const done=ui.tourDone[i];
  el.innerHTML=`<div class="row" style="justify-content:space-between"><span class="eyebrow">Recorrido guiado · paso ${i+1} de ${TOUR.length}</span><button class="link" type="button" data-act="tour-close">Cerrar el recorrido</button></div>
  <div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h3>${s.title}</h3><p>${s.text}</p>
@@ -1175,13 +988,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'noop':break;
   case 'help':ui.help=!ui.help;try{localStorage.setItem('mc-help',ui.help?'1':'0');}catch(e){}render();toast(ui.help?'Explicaciones visibles en todas las pantallas.':'Vista compacta: solo lo esencial.');break;
   case 'act':ui.act=ui.act===b.dataset.id2?null:b.dataset.id2;render();$('act-'+b.dataset.id2)?.scrollIntoView({block:'nearest'});break;
-  case 'sys':ui.sys=b.dataset.id2;render();break;
-  case 'cat':ui.cat=b.dataset.c;render();break;
   case 'scen-go':{const tr=runScenario(b.dataset.id2);ui.sel=tr[tr.length-1].id;toast(`Simulado: ${SCEN.find(x=>x.id===b.dataset.id2).title}. Abrí la operación para ver sus pagos y asientos.`);go('operaciones');break;}
-  case 'ask':askAI(b.dataset.q);break;
-  case 'ai-sug':aiSend(b.dataset.q);break;
-  case 'ai-stop':ai.ctrl?.abort();break;
-  case 'ai-clear':if(ai.busy)break;ai.msgs=[];render();break;
   case 'shock':shock();render();break;
   case 'unshock':unshock();render();break;
   case 'reset-sample':seed();ui.sel=null;ui.tourIds={};ui.tourDone={};toast('Volviste a los datos de ejemplo.');render();break;
@@ -1193,10 +1000,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'tour-next':tourGo(Math.min(TOUR.length-1,ui.tour+1));break;
  }});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act]')){e.preventDefault();e.target.click();}});
-function submitAI(){const t=$('ai-in');if(!t||ai.busy)return;const v=t.value;if(!v.trim())return;ui.aiDraft='';aiSend(v);}
-document.addEventListener('submit',e=>{if(e.target.dataset.form==='ai'){e.preventDefault();submitAI();}});
-document.addEventListener('keydown',e=>{if(e.target.id==='ai-in'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submitAI();}});
-document.addEventListener('input',e=>{if(e.target.id==='ai-in'){ui.aiDraft=e.target.value;return;}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.f;if(!k)return;ui.form[k]=k==='le'?e.target.value:Number(e.target.value);updatePreview();});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==ui.tab){ui.tab=h;render();}});
 

@@ -27,8 +27,6 @@ Simulación en **Java puro** (sin dependencias) de cómo funciona por dentro una
 **Sin instalar nada:** abrí [`simulador/index.html`](simulador/index.html) en el navegador. Es una versión interactiva en JavaScript con la misma lógica, con recorrido guiado y explicaciones en cada pantalla. Además trae:
 
 - **Contabilidad:** 13 actos económicos (plazo fijo, devengado, préstamo, previsión, spot, forward, MTM, netting, revaluación, contraasiento) con su asiento de debe y haber, el objeto que lo genera en Calypso y el balance de sumas y saldos de la demo.
-- **Sistemas:** los 10 sistemas financieros más usados (Calypso, Murex, Summit, Kondor, Loan IQ, Front Arena, Openlink, Wallstreet, SimCorp, Temenos) y una tabla de equivalencias de conceptos.
-- **IA:** asistente que explica conceptos y analiza el estado del simulador. Publicado como artifact de Claude usa la IA de la cuenta de quien lo abre; abierto como archivo suelto responde con explicaciones guardadas.
 
 Para la versión Java hace falta un **JDK 11 o superior**. En Windows:
 
