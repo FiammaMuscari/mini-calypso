@@ -30,6 +30,17 @@ public final class ReferenceDao {
                 rs -> new Book(rs.getString("name"), rs.getString("description")));
     }
 
+    public List<Book> books() {
+        return db.query("SELECT name, description FROM book ORDER BY name",
+                rs -> new Book(rs.getString("name"), rs.getString("description")));
+    }
+
+    public List<Bond> bonds() {
+        return db.query("SELECT isin, issuer, currency, coupon_rate, maturity_date FROM bond ORDER BY isin",
+                rs -> new Bond(rs.getString("isin"), rs.getString("issuer"), rs.getString("currency").trim(),
+                        rs.getBigDecimal("coupon_rate"), rs.getDate("maturity_date").toLocalDate()));
+    }
+
     public Optional<Bond> findBond(String isin) {
         return db.queryOne("SELECT isin, issuer, currency, coupon_rate, maturity_date FROM bond WHERE isin = ?",
                 ps -> ps.setString(1, isin),

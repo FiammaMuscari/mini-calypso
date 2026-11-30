@@ -1,0 +1,10 @@
+# Blueprint de Render: un servicio web gratuito que construye el Dockerfile.
+# En Render: New > Blueprint > elegir este repo.
+services:
+  - type: web
+    name: mini-calypso
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /api/status
+    autoDeploy: true

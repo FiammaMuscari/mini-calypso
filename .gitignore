@@ -3,3 +3,6 @@ target/
 .idea/
 *.iml
 .vscode/
+node_modules/
+shots/
+scripts/package*.json

@@ -14,10 +14,25 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - name: Compilar y correr los tests (core y custom)
+      - name: Compilar y correr los tests (core, custom y api)
         run: mvn -B -ntp install
-      - name: Correr la demo
+      - name: Correr la demo por consola
         run: mvn -B -ntp -q -pl custom exec:java
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Levantar la app y probar la web con un navegador
+        run: |
+          java -jar api/target/mini-calypso-api.jar --server.port=8090 > api.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8090/api/status > /dev/null && break; sleep 1; done
+          mkdir -p shots
+          cd scripts
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.47.2
+          npx playwright install --with-deps chromium
+          node screenshots.mjs http://127.0.0.1:8090 ../shots
+      - name: Imagen Docker
+        run: docker build -t mini-calypso .
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -25,4 +40,6 @@ jobs:
           path: |
             core/target/surefire-reports/
             custom/target/surefire-reports/
-            target/reportes/
+            api/target/surefire-reports/
+            shots/
+            api.log

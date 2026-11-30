@@ -14,6 +14,7 @@
     <modules>
         <module>core</module>
         <module>custom</module>
+        <module>api</module>
     </modules>
 
     <properties>
@@ -40,6 +41,11 @@
             <dependency>
                 <groupId>ar.minicalypso</groupId>
                 <artifactId>mini-calypso-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ar.minicalypso</groupId>
+                <artifactId>mini-calypso-custom</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

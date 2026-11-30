@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mini Calypso · Book Pymes</title>
+    <meta name="description" content="Demo de una plataforma de Capital Markets: core en Java con extensiones del banco, API REST y web.">
+    <link rel="stylesheet" href="app.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+    <div class="wrap bar">
+        <a class="brand" href="#inicio"><span class="logo">MC</span><b>Mini Calypso · Book Pymes</b></a>
+        <div class="pill"><small>Fecha del sistema</small><b class="num" id="val-date">…</b></div>
+        <div class="pill"><small>Backend</small><b id="api-state" class="state wait">conectando</b></div>
+        <button class="btn primary" id="eod-btn" type="button">Cerrar el día</button>
+    </div>
+    <nav class="tabs wrap" aria-label="Pantallas">
+        <a href="#inicio" data-tab="inicio">Inicio</a>
+        <a href="#operaciones" data-tab="operaciones">Operaciones</a>
+        <a href="#backoffice" data-tab="backoffice">Back office</a>
+        <a href="#contabilidad" data-tab="contabilidad">Contabilidad</a>
+        <a href="#arquitectura" data-tab="arquitectura">Arquitectura</a>
+        <a href="#eventos" data-tab="eventos">Eventos</a>
+    </nav>
+</header>
+
+<main class="wrap">
+    <div id="flash" class="flash" hidden role="status"></div>
+    <div id="view"></div>
+</main>
+
+<footer class="foot wrap">
+    <span>Mini Calypso: core en Java 17 sin frameworks, extensiones del banco por reflexión, API Spring Boot y base H2.
+    Proyecto de estudio, no afiliado a Calypso ni a Nasdaq. Datos ficticios.</span>
+    <button class="btn sm ghost" id="reset-btn" type="button">Reiniciar la demo</button>
+</footer>
+</body>
+</html>

@@ -27,6 +27,16 @@ public final class EventDao {
                 ps -> ps.setLong(1, tradeId), rs -> rs.getString("event_type") + ": " + rs.getString("detail"));
     }
 
+    /** Ultimos eventos publicados, del mas nuevo al mas viejo. */
+    public record EventRow(long id, String type, long tradeId, String detail) {}
+
+    public List<EventRow> latest(int limit) {
+        return db.query("SELECT event_id, event_type, trade_id, detail FROM ps_event ORDER BY event_id DESC LIMIT ?",
+                ps -> ps.setInt(1, limit),
+                rs -> new EventRow(rs.getLong("event_id"), rs.getString("event_type"), rs.getLong("trade_id"),
+                        rs.getString("detail")));
+    }
+
     public int count() {
         return db.queryOne("SELECT COUNT(*) FROM ps_event", ps -> { }, rs -> rs.getInt(1)).orElse(0);
     }
