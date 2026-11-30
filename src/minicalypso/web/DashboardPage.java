@@ -313,7 +313,7 @@ public final class DashboardPage {
         return String.format("%,.0f", x);
     }
 
-    static String esc(String s) {
+    public static String esc(String s) {
         if (s == null) {
             return "";
         }
