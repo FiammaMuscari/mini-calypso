@@ -66,7 +66,8 @@ class MonolithIntegrationTest {
     @Test
     void loginPageIsPublicAndEverythingElseNeedsLogin() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk());
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/").accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
         mvc.perform(get("/api/v1/trades").accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
     }
 
